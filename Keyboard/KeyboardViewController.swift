@@ -1,0 +1,260 @@
+import UIKit
+import AutocorrectCore
+
+@MainActor
+final class KeyboardViewController: UIInputViewController {
+    private let engine = EnglishBaseline.engine()
+    private var word: TrackedWord?
+    private var receipt: CorrectionReceipt?
+    private var editing = false
+    private var shifted = false
+    private var symbols = false
+    private var lastKeyboardType: UIKeyboardType?
+    private var lastNeedsGlobe = false
+
+    private let rows = UIStackView()
+    private let suggestions = UIStackView()
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .secondarySystemBackground
+        rows.axis = .vertical
+        rows.distribution = .fillEqually
+        rows.spacing = 5
+        rows.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(rows)
+        let height = view.heightAnchor.constraint(equalToConstant: 250)
+        height.priority = .defaultHigh
+        NSLayoutConstraint.activate([
+            height,
+            rows.topAnchor.constraint(equalTo: view.topAnchor, constant: 5),
+            rows.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -5),
+            rows.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 4),
+            rows.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -4)
+        ])
+        suggestions.axis = .horizontal
+        suggestions.distribution = .fillEqually
+        suggestions.spacing = 4
+        synchronizeLayout(force: true)
+        refreshSuggestions()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        word = nil
+        receipt = nil
+        synchronizeLayout(force: true)
+        refreshSuggestions()
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        word = nil
+        receipt = nil
+    }
+
+    override func textDidChange(_ textInput: (any UITextInput)?) {
+        super.textDidChange(textInput)
+        guard isViewLoaded, !editing else { return }
+        let current = snapshot()
+        if word?.snapshot != current { word = nil }
+        if receipt?.undo(at: current) == nil { receipt = nil }
+        synchronizeLayout()
+        refreshSuggestions()
+    }
+
+    override func selectionDidChange(_ textInput: (any UITextInput)?) {
+        super.selectionDidChange(textInput)
+        guard isViewLoaded, !editing else { return }
+        word = nil
+        receipt = nil
+        refreshSuggestions()
+    }
+
+    private var allowsCorrection: Bool {
+        textDocumentProxy.keyboardType == .default &&
+        textDocumentProxy.autocorrectionType != .no &&
+        textDocumentProxy.isSecureTextEntry != true
+    }
+
+    private func snapshot() -> DocumentSnapshot {
+        let proxy = textDocumentProxy
+        return DocumentSnapshot(id: proxy.documentIdentifier,
+                                before: proxy.documentContextBeforeInput,
+                                after: proxy.documentContextAfterInput,
+                                hasSelection: proxy.selectedText?.isEmpty == false,
+                                hasText: proxy.hasText)
+    }
+
+    private func synchronizeLayout(force: Bool = false) {
+        let type = textDocumentProxy.keyboardType ?? .default
+        let globe = needsInputModeSwitchKey
+        guard force || type != lastKeyboardType || globe != lastNeedsGlobe else { return }
+        if type != lastKeyboardType {
+            symbols = [.numberPad, .decimalPad, .phonePad, .asciiCapableNumberPad, .numbersAndPunctuation].contains(type)
+            shifted = false
+            word = nil
+            receipt = nil
+        }
+        lastKeyboardType = type
+        lastNeedsGlobe = globe
+        buildRows()
+    }
+
+    private func clear(_ stack: UIStackView) {
+        for child in stack.arrangedSubviews {
+            stack.removeArrangedSubview(child)
+            child.removeFromSuperview()
+        }
+    }
+
+    private func key(_ title: String, label: String? = nil, action: @escaping @MainActor () -> Void) -> UIButton {
+        let button = UIButton(type: .system)
+        button.setTitle(title, for: .normal)
+        button.setTitleColor(.label, for: .normal)
+        button.titleLabel?.font = .systemFont(ofSize: 18)
+        button.titleLabel?.adjustsFontSizeToFitWidth = true
+        button.backgroundColor = .systemBackground
+        button.layer.cornerRadius = 5
+        button.accessibilityLabel = label ?? title
+        button.addAction(UIAction { _ in action() }, for: .touchUpInside)
+        return button
+    }
+
+    private func row(_ buttons: [UIButton]) {
+        let stack = UIStackView(arrangedSubviews: buttons)
+        stack.distribution = .fillEqually
+        stack.spacing = 4
+        rows.addArrangedSubview(stack)
+    }
+
+    private func buildRows() {
+        clear(rows)
+        rows.addArrangedSubview(suggestions)
+        let layout = symbols ? ["1234567890", "@#$%&-+()", ".,?!'\"/:;"] : ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
+        for (index, letters) in layout.enumerated() {
+            var buttons = letters.map { character -> UIButton in
+                let value = shifted && !symbols ? String(character).uppercased() : String(character)
+                return key(value) { [weak self] in self?.insert(value) }
+            }
+            if index == 2 {
+                if !symbols {
+                    buttons.insert(key("⇧", label: "Shift") { [weak self] in
+                        guard let self else { return }
+                        shifted.toggle()
+                        buildRows()
+                        refreshSuggestions()
+                    }, at: 0)
+                }
+                buttons.append(key("⌫", label: "Delete") { [weak self] in self?.delete() })
+            }
+            row(buttons)
+        }
+        var bottom = [key(symbols ? "ABC" : "123", label: "Switch letters and symbols") { [weak self] in
+            guard let self else { return }
+            symbols.toggle()
+            shifted = false
+            word = nil
+            receipt = nil
+            buildRows()
+            refreshSuggestions()
+        }]
+        if needsInputModeSwitchKey {
+            let globe = UIButton(type: .system)
+            globe.setTitle("◎", for: .normal)
+            globe.accessibilityLabel = "Next keyboard"
+            globe.addTarget(self, action: #selector(handleInputModeList(from:with:)), for: .allTouchEvents)
+            bottom.append(globe)
+        }
+        bottom.append(key("space", label: "Space") { [weak self] in self?.commitSpace() })
+        bottom.append(key("return", label: "Return") { [weak self] in self?.insert("\n") })
+        row(bottom)
+    }
+
+    private func insert(_ value: String) {
+        let before = snapshot()
+        let previous = allowsCorrection ? word : nil
+        receipt = nil
+        editing = true
+        textDocumentProxy.insertText(value)
+        let after = snapshot()
+        editing = false
+        word = allowsCorrection ? TrackedWord.advance(previous: previous, letter: value, from: before, to: after) : nil
+        if shifted {
+            shifted = false
+            buildRows()
+        }
+        refreshSuggestions()
+    }
+
+    private func delete() {
+        word = nil
+        receipt = nil
+        editing = true
+        textDocumentProxy.deleteBackward()
+        editing = false
+        refreshSuggestions()
+    }
+
+    private func commitSpace() {
+        if allowsCorrection, let word, case .replace(let candidate) = engine.decision(for: word.token),
+           apply(candidate) { return }
+        insert(" ")
+    }
+
+    @discardableResult
+    private func apply(_ candidate: String) -> Bool {
+        guard allowsCorrection, let word,
+              let edit = word.replacement(with: candidate, separator: " ", at: snapshot())
+        else { return false }
+        self.word = nil
+        receipt = nil
+        editing = true
+        perform(edit)
+        receipt = CorrectionReceipt(word: word, edit: edit, after: snapshot())
+        editing = false
+        refreshSuggestions()
+        return true
+    }
+
+    private func perform(_ edit: TextEdit) {
+        for _ in 0..<edit.deleteCount { textDocumentProxy.deleteBackward() }
+        textDocumentProxy.insertText(edit.insert)
+    }
+
+    private func undo() {
+        guard let edit = receipt?.undo(at: snapshot()) else {
+            receipt = nil
+            refreshSuggestions()
+            return
+        }
+        receipt = nil
+        word = nil
+        editing = true
+        perform(edit)
+        editing = false
+        refreshSuggestions()
+    }
+
+    private func refreshSuggestions() {
+        clear(suggestions)
+        if let receipt, receipt.undo(at: snapshot()) != nil {
+            suggestions.addArrangedSubview(key("Undo correction") { [weak self] in self?.undo() })
+            return
+        }
+        guard allowsCorrection, let word, word.snapshot == snapshot(), word.snapshot.atKnownWordEnd else {
+            suggestions.addArrangedSubview(UILabel())
+            return
+        }
+        let candidates: [String]
+        switch engine.decision(for: word.token) {
+        case .preserve: candidates = []
+        case .suggest(let values): candidates = values
+        case .replace(let value): candidates = [value]
+        }
+        suggestions.addArrangedSubview(key(word.token, label: "Keep " + word.token) { [weak self] in self?.insert(" ") })
+        for candidate in candidates.prefix(2) {
+            suggestions.addArrangedSubview(key(candidate) { [weak self] in _ = self?.apply(candidate) })
+        }
+    }
+}
