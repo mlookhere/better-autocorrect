@@ -1,0 +1,36 @@
+import unittest
+from language_data import git_blob, parse_aosp, parse_counts, parse_cmu, normalized
+
+class LanguageDataTests(unittest.TestCase):
+    def test_blob(self):
+        self.assertEqual(git_blob(b""), "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391")
+
+    def test_aosp_preserves_policy_and_children(self):
+        rows = list(parse_aosp(["dictionary=en", " word=Hello,f=200",
+                               " shortcut=hi,f=whitelist", " bigram=world,f=15",
+                               "word=helo,f=20,not_a_word=true",
+                               "word=other,f=1,possibly_offensive=true",
+                               "word=new,f=50,unknown=true"]))
+        self.assertEqual(rows[0]["key"], "hello")
+        self.assertTrue(rows[0]["eligible"])
+        self.assertEqual(rows[1]["parent"], "Hello")
+        self.assertEqual(rows[2]["kind"], "bigram")
+        self.assertFalse(any(row["eligible"] for row in rows[1:]))
+        with self.assertRaises(ValueError):
+            list(parse_aosp(["word=test,f=256"]))
+
+    def test_counts_not_spelling_authority(self):
+        row = next(parse_counts(["hello world 123"], 2))
+        self.assertEqual(row["count"], 123)
+        self.assertFalse(row["eligible"])
+        with self.assertRaises(ValueError):
+            list(parse_counts(["word -1"], 1))
+
+    def test_pronunciation_variants(self):
+        row = next(parse_cmu(["read(2) R EH1 D # comment"]))
+        self.assertEqual(row["key"], "read")
+        self.assertEqual(row["phones"], ["R", "EH1", "D"])
+        self.assertEqual(normalized("DON’T"), "don't")
+
+if __name__ == "__main__":
+    unittest.main()
