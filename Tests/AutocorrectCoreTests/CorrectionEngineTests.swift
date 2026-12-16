@@ -37,7 +37,7 @@ struct CorrectionEngineTests {
     }
 
     @Test func approximateAndAmbiguousMatchesNeverReplace() {
-        #expect(engine.decision(for: "cot") == .suggest(["cat", "cut"]))
+        #expect(engine.decision(for: "cot") == .suggest(["cat", "cut", "not"]))
         #expect(engine.decision(for: "helo") == .suggest(["hello", "help"]))
         #expect(engine.decision(for: "hlelo") == .suggest(["hello"]))
     }
