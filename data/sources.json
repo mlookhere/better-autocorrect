@@ -53,6 +53,50 @@
       "license": "BSD-style CMU license; retain notice",
       "notice": "https://raw.githubusercontent.com/cmusphinx/cmudict/74790861f652b15e4ac49015a90074ad62a27690/LICENSE",
       "status": "research-only"
+    },
+    {
+      "id": "scowl-en_US",
+      "role": "spelling",
+      "locale": "en_US",
+      "format": "wordlist",
+      "url": "https://raw.githubusercontent.com/en-wl/wordlist-diff/fb126c0b3666c73ee6e2e76a0302c3725cca0ac7/en_US.txt",
+      "blob": "2f851e84a7f58f928f0ca852ee3c156381a8ca54",
+      "license": "SCOWL composite Copyright; verify all terms before shipping",
+      "notice": "https://raw.githubusercontent.com/en-wl/wordlist-diff/fb126c0b3666c73ee6e2e76a0302c3725cca0ac7/Copyright",
+      "status": "research-only"
+    },
+    {
+      "id": "scowl-en_GB-ise",
+      "role": "spelling",
+      "locale": "en_GB-ise",
+      "format": "wordlist",
+      "url": "https://raw.githubusercontent.com/en-wl/wordlist-diff/fb126c0b3666c73ee6e2e76a0302c3725cca0ac7/en_GB-ise.txt",
+      "blob": "ad745c6ba11bb6d5c7a3917d5ba441a2d3a39ea4",
+      "license": "SCOWL composite Copyright; verify all terms before shipping",
+      "notice": "https://raw.githubusercontent.com/en-wl/wordlist-diff/fb126c0b3666c73ee6e2e76a0302c3725cca0ac7/Copyright",
+      "status": "research-only"
+    },
+    {
+      "id": "scowl-en_CA",
+      "role": "spelling",
+      "locale": "en_CA",
+      "format": "wordlist",
+      "url": "https://raw.githubusercontent.com/en-wl/wordlist-diff/fb126c0b3666c73ee6e2e76a0302c3725cca0ac7/en_CA.txt",
+      "blob": "93c40d877c4366efdd94028288c63a264f98784d",
+      "license": "SCOWL composite Copyright; verify all terms before shipping",
+      "notice": "https://raw.githubusercontent.com/en-wl/wordlist-diff/fb126c0b3666c73ee6e2e76a0302c3725cca0ac7/Copyright",
+      "status": "research-only"
+    },
+    {
+      "id": "scowl-en_AU",
+      "role": "spelling",
+      "locale": "en_AU",
+      "format": "wordlist",
+      "url": "https://raw.githubusercontent.com/en-wl/wordlist-diff/fb126c0b3666c73ee6e2e76a0302c3725cca0ac7/en_AU.txt",
+      "blob": "5861c7a65dd9a307714df7e33574840902169454",
+      "license": "SCOWL composite Copyright; verify all terms before shipping",
+      "notice": "https://raw.githubusercontent.com/en-wl/wordlist-diff/fb126c0b3666c73ee6e2e76a0302c3725cca0ac7/Copyright",
+      "status": "research-only"
     }
   ]
 }
