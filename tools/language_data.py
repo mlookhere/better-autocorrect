@@ -89,6 +89,13 @@ def parse_counts(lines, width):
                "key":" ".join(map(normalized, words)), "count":count,
                "eligible":False}  # frequency alone is not spelling validation
 
+def parse_wordlist(lines):
+    for line in lines:
+        surface = line.strip()
+        if surface:
+            yield {"kind":"word", "surface":surface, "key":normalized(surface),
+                   "valid_surface":token(surface), "eligible":False}
+
 def parse_cmu(lines):
     for line in lines:
         line = line.split(" #", 1)[0].strip()
@@ -112,6 +119,8 @@ def records(data, fmt):
             yield from parse_counts(lines, 1)
         elif fmt == "bigram":
             yield from parse_counts(lines, 2)
+        elif fmt == "wordlist":
+            yield from parse_wordlist(lines)
         elif fmt == "cmu":
             yield from parse_cmu(lines)
         else:
