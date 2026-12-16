@@ -8,6 +8,9 @@ struct Diagnostics: Codable {
     var intendedInRetrievedCandidates = 0
     var topOneHits = 0
     var cleanSuggestions = 0
+    var automaticCorrect = 0
+    var automaticWrong = 0
+    var automaticCleanReplacements = 0
 }
 
 struct Evaluation: Codable {
@@ -22,6 +25,8 @@ struct Evaluation: Codable {
     let protectedVocabularyCount: Int
     let protectedRanked: [BenchmarkReport]
     let protectedDiagnostics: [Diagnostics]
+    let automaticRanked: [BenchmarkReport]
+    let automaticDiagnostics: [Diagnostics]
 }
 
 enum EvaluationError: Error { case arguments }
@@ -66,19 +71,35 @@ func protectedDecision(_ word: String) -> CorrectionDecision {
     protection.contains(word) ? .preserve : decision(word)
 }
 
+func automaticDecision(_ word: String) -> CorrectionDecision {
+    guard !protection.contains(word), !index.contains(word) else { return .preserve }
+    let lookup = index.lookupAll(word)
+    return CandidateRanker.assess(original: word, originalIsKnown: lookup.originalIsKnown,
+        originalLogPrior: prior.logPrior(for: word), candidates: lookup.candidates.map {
+            .init(word: $0.entry.word, errorCost: $0.errorCost, logPrior: prior.logPrior(for: $0.entry.word),
+                  observedCount: prior.count(for: $0.entry.word))
+        }, completeCandidateSet: lookup.isComplete, mode: .automaticExperiment).decision
+}
+
 func diagnose(_ decide: (String) -> CorrectionDecision) -> [Diagnostics] {
     splits.map { split in
     var result = Diagnostics(split: split)
     for item in cases where item.split == split {
         let typo = item.typed != item.intended
-        let lookup = index.lookup(item.typed, limit: 16)
+        let lookup = index.lookupAll(item.typed)
         if typo && lookup.originalIsKnown { result.knownTypos += 1 }
         if typo && lookup.candidates.contains(where: { $0.entry.word == item.intended }) {
             result.intendedInRetrievedCandidates += 1
         }
-        if case .suggest(let words) = decide(item.typed) {
+        switch decide(item.typed) {
+        case .suggest(let words):
             if typo && words.first == item.intended { result.topOneHits += 1 }
             if !typo { result.cleanSuggestions += 1 }
+        case .replace(let value):
+            if typo && value == item.intended { result.topOneHits += 1; result.automaticCorrect += 1 }
+            else if typo { result.automaticWrong += 1 }
+            else { result.automaticCleanReplacements += 1 }
+        case .preserve: break
         }
     }
         return result
@@ -92,7 +113,9 @@ let result = Evaluation(pack: lexicalURL.lastPathComponent, lexicalEntries: inde
                         ranked: reports, diagnostics: diagnostics,
                         protectedVocabularyCount: protection.count,
                         protectedRanked: splits.map { BenchmarkReport.run(cases, split: $0, decide: protectedDecision) },
-                        protectedDiagnostics: diagnose(protectedDecision))
+                        protectedDiagnostics: diagnose(protectedDecision),
+                        automaticRanked: splits.map { BenchmarkReport.run(cases, split: $0, decide: automaticDecision) },
+                        automaticDiagnostics: diagnose(automaticDecision))
 let encoder = JSONEncoder()
 encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
 print(String(decoding: try encoder.encode(result), as: UTF8.self))
