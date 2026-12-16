@@ -2,10 +2,9 @@ name: Real-corpus ranking evaluation
 on:
   push:
     branches: [work/19-frequency-evaluation]
-    paths: ['Sources/AutocorrectCore/FrequencyPrior.swift', 'Tests/AutocorrectCoreTests/FrequencyPriorTests.swift', 'tools/research-evaluation/**', '.github/workflows/research-evaluation.yml']
   pull_request:
     branches: [dev]
-    paths: ['Sources/AutocorrectCore/FrequencyPrior.swift', 'Tests/AutocorrectCoreTests/FrequencyPriorTests.swift', 'tools/research-evaluation/**', '.github/workflows/research-evaluation.yml']
+    paths: ['Sources/AutocorrectCore/FrequencyPrior.swift', 'Tests/AutocorrectCoreTests/FrequencyPriorTests.swift', 'tools/research-evaluation/**', '.github/workflows/research-evaluation.yml', 'docs/frequency-evaluation.md']
   workflow_dispatch:
 permissions:
   contents: read
