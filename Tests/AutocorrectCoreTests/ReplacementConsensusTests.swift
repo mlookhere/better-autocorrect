@@ -3,7 +3,10 @@ import Testing
 
 struct ReplacementConsensusTests {
     @Test func agreementAllowsExistingAutomaticDecision() {
-        #expect(ReplacementConsensus.decide(single: .replace("hello"), expanded: .suggest(["hello","help"]), complete: true) == .replace("hello"))
+        #expect(ReplacementConsensus.decide(single: .replace("hello"), expanded: .replace("hello"), complete: true) == .replace("hello"))
+    }
+    @Test func agreementWithoutConfidenceStillDowngrades() {
+        #expect(ReplacementConsensus.decide(single: .replace("hello"), expanded: .suggest(["hello","help"]), complete: true) == .suggest(["hello","help"]))
     }
     @Test func disagreementDowngradesReplacement() {
         #expect(ReplacementConsensus.decide(single: .replace("help"), expanded: .suggest(["hello","help"]), complete: true) == .suggest(["hello","help"]))
