@@ -57,8 +57,7 @@ public struct TrackedWord: Equatable, Sendable {
         } else { return nil }
         guard token.count <= 32,
               let visible = after.before, visible.hasSuffix(token),
-              let prior = visible.dropLast(token.count).last.map({ $0.isWhitespace }) ?? (visible == token ? true : nil),
-              prior else { return nil }
+              (visible == token || visible.dropLast(token.count).last?.isWhitespace == true) else { return nil }
         return Self(token: token, snapshot: after)
     }
 
