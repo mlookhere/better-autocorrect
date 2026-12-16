@@ -1,0 +1,7 @@
+# M4b: bounded lexical lookup
+
+Issue #13. An isolated Swift research primitive, not wired into live typing. The initial engine uses a hash map of reviewed lowercase ASCII entries, exact original membership, and enumerates single-edit variants (substitution, insertion, deletion, adjacent transposition). Each unique variant is an exact lookup rather than a full corpus scan. At most 53n+25 probes for n <= 32; result limit capped at 16. Known original stays separate from alternatives. Sort by weighted keyboard error cost, then frequency, then lexical order. No automatic correction decision is made here.
+
+Frequency must come from one consistent calibrated source; do not sum AOSP scores and occurrence counts. Unicode, contractions, names/case, multiple errors, contextual ranking and confidence gates require separate work. The hash map is a straightforward performance baseline, not a claim of optimal compact memory. Benchmark against a packed trie or deletion index on verified full-size data before choosing shipping storage. No external data included in the app; corpus eligibility and redistribution remain gated by issue #11. Regression tests compare to exhaustive small dictionaries and check deterministic bounds.
+
+Next: use approved asset provenance, measure load time/memory/p95 and retrieval quality on the acquired corpus; extend search to multiple errors only after measuring the cost; implement ranker in M5. Do not enable auto replacement without calibrated independent evaluation.
