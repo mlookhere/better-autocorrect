@@ -20,7 +20,7 @@ public struct ResearchLanguagePack: Sendable {
             throw ValidationError.malformedRow
         }
         let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
-        guard lines.first == Self.header else { throw ValidationError.invalidHeader }
+        guard let first = lines.first, first == Self.header else { throw ValidationError.invalidHeader }
         guard (3...250_002).contains(lines.count) else { throw ValidationError.invalidCount }
         var result: [Entry] = []
         result.reserveCapacity(lines.count - 2)
