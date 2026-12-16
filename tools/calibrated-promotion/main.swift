@@ -56,22 +56,27 @@ for row in fixtures {
     func adjustment(_ value: String) -> Double {
         context.adjustment(previous: previous, word: value, unigramLogPrior: prior.logPrior(for: value))
     }
-    let ranked = found.matches.map { match in
+    var ranked: [(match: TwoEditLexicon.Match, cost: Int, ctx: Double, score: Double)] = []
+    for match in found.matches {
         let value = match.entry.word
         let cost = RepeatedLetterEvidence.adjustedCost(typed: word, candidate: value, baseCost: match.errorCost)
         let ctx = adjustment(value)
-        return (match: match, cost: cost, ctx: ctx,
-                score: prior.logPrior(for: value) - 0.02 * Double(cost) + ctx)
-    }.sorted { a, b in a.score == b.score ? a.match.entry.word < b.match.entry.word : a.score > b.score }
+        let score: Double = prior.logPrior(for: value) - 0.02 * Double(cost) + ctx
+        ranked.append((match, cost, ctx, score))
+    }
+    ranked.sort { a, b in
+        if a.score != b.score { return a.score > b.score }
+        return a.match.entry.word < b.match.entry.word
+    }
     let best = ranked[0]
     let originalScore = prior.logPrior(for: word) + adjustment(word)
     let margin = best.score - originalScore
     let runner = ranked.count > 1 ? best.score - ranked[1].score : margin
     // Model inputs are bounded, auditable features; intended text is only a label.
-    let features = [margin, runner, Double(best.cost)/100, Double(best.match.edits),
+    let features: [Double] = [margin, runner, Double(best.cost)/100, Double(best.match.edits),
                     best.ctx, log1p(Double(prior.count(for: best.match.entry.word))),
                     Double(word.utf8.count), log1p(Double(ranked.count))]
-    let eligible = margin > 0 && prior.count(for: best.match.entry.word) >= 100 && features.allSatisfy(\.isFinite)
+    let eligible = margin > 0 && prior.count(for: best.match.entry.word) >= 100 && features.allSatisfy { $0.isFinite }
     try emit(eligible: eligible, correct: best.match.entry.word == row.intended,
              edits: best.match.edits, features: features)
 }
