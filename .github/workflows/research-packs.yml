@@ -5,7 +5,7 @@ on:
     paths: ['tools/**', '.github/workflows/research-packs.yml']
   pull_request:
     branches: [dev]
-    paths: ['tools/build_research_packs.py', 'tools/test_build_research_packs.py', 'tools/compile_language_pack.py', '.github/workflows/research-packs.yml']
+    paths: ['tools/build_research_packs.py', 'tools/test_build_research_packs.py', 'tools/compile_auxiliary_pack.py', 'tools/test_compile_auxiliary_pack.py', 'tools/compile_language_pack.py', '.github/workflows/research-packs.yml']
   workflow_dispatch:
 permissions:
   contents: read
