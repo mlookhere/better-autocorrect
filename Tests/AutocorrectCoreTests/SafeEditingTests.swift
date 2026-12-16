@@ -63,6 +63,21 @@ struct SafeEditingTests {
         #expect(CorrectionReceipt(word: tracked, edit: edit, after: state("different the ")) == nil)
     }
 
+    @Test func punctuationKeepsExactSeparatorAndUndo() throws {
+        let tracked = try word()
+        for separator in [",", "!", "?"] {
+            let edit = try #require(tracked.replacement(with: "the", separator: separator, at: tracked.snapshot))
+            #expect(edit == TextEdit(deleteCount: 3, insert: "the" + separator))
+            let corrected = state("hello the" + separator)
+            let receipt = try #require(CorrectionReceipt(word: tracked, edit: edit, after: corrected))
+            #expect(receipt.undo(at: corrected) == TextEdit(deleteCount: 4, insert: "teh" + separator))
+            #expect(receipt.undo(at: state("hello the" + separator + "x")) == nil)
+        }
+        for separator in [".", ":", "'", "-", "/", "\n"] {
+            #expect(tracked.replacement(with: "the", separator: separator, at: tracked.snapshot) == nil)
+        }
+    }
+
     @Test func rejectsUnsupportedEdits() throws {
         let tracked = try word()
         for candidate in ["", "teh", "the.com", "two words", "你好"] {
