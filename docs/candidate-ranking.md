@@ -1,0 +1,5 @@
+# M5a — Candidate ranking and abstention
+
+Issue #17. Isolated, suggestion-only scorer. Inputs are at most 16 lowercase ASCII alternatives, weighted error costs 1...200, finite calibrated log priors in [-40,0], and an explicit prior for the unchanged original. Score = log prior - 0.02 * error cost. This coefficient is a hypothesis, not a learned model or probability. Score margins against original and runner-up are reported separately. Known words, protected words, unsupported case/characters and malformed input preserve. Ties sorted lexically; no automatic replacement permitted.
+
+Next: connect IndexedLexicon via an explicit prior conversion for each source; AOSP raw ordinal must not be treated as occurrence count. Measure paired recall/precision with calibrated parameters and disjoint evaluation, including original-word protection. Integrate only after #12/#14/#16, and never enable automatic replacement before a representative independent evaluation. Context, multi-edit and personalization remain separate.
