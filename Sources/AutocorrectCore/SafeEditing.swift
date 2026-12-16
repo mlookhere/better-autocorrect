@@ -18,7 +18,7 @@ public struct DocumentSnapshot: Equatable, Sendable {
 
     public var atWordStart: Bool {
         guard !hasSelection else { return false }
-        if !hasText { return true }
+        if !hasText { return (before ?? "").isEmpty && (after ?? "").isEmpty }
         return before?.last?.isWhitespace == true
     }
 
@@ -48,7 +48,10 @@ public struct TrackedWord: Equatable, Sendable {
         guard letter.utf8.count == 1,
               letter.utf8.allSatisfy({ (65...90).contains($0) || (97...122).contains($0) }),
               before.id == after.id, !before.hasSelection, !after.hasSelection,
-              before.after == after.after else { return nil }
+              before.after == after.after,
+              let visible = after.before,
+              let priorText = before.before ?? (!before.hasText ? "" : nil),
+              visible == priorText + letter else { return nil }
         let token: String
         if let previous, previous.snapshot == before {
             token = previous.token + letter
@@ -56,7 +59,7 @@ public struct TrackedWord: Equatable, Sendable {
             token = letter
         } else { return nil }
         guard token.count <= 32,
-              let visible = after.before, visible.hasSuffix(token),
+              visible.hasSuffix(token),
               (visible == token || visible.dropLast(token.count).last?.isWhitespace == true) else { return nil }
         return Self(token: token, snapshot: after)
     }
@@ -81,7 +84,8 @@ public struct CorrectionReceipt: Sendable {
         guard let candidate = edit.insert.split(separator: " ").first.map(String.init),
               word.replacement(with: candidate, separator: " ", at: word.snapshot) == edit,
               after.id == word.snapshot.id, after.after == word.snapshot.after,
-              !after.hasSelection, after.before?.hasSuffix(edit.insert) == true
+              !after.hasSelection, let prior = word.snapshot.before,
+              after.before == String(prior.dropLast(word.token.count)) + edit.insert
         else { return nil }
         original = word.token + " "
         inserted = edit.insert
