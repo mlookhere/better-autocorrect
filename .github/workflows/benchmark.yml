@@ -1,0 +1,20 @@
+name: Benchmark CI
+on:
+  push:
+    branches: [main, dev, 'work/**']
+  pull_request:
+    branches: [dev, main]
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift run -c release autocorrect-benchmark > benchmark.json
+      - run: cat benchmark.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-report
+          path: benchmark.json
