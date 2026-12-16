@@ -66,8 +66,9 @@ final class KeyboardViewController: UIInputViewController {
     override func selectionDidChange(_ textInput: (any UITextInput)?) {
         super.selectionDidChange(textInput)
         guard isViewLoaded, !editing else { return }
-        word = nil
-        receipt = nil
+        let current = snapshot()
+        if word?.snapshot != current { word = nil }
+        if receipt?.undo(at: current) == nil { receipt = nil }
         refreshSuggestions()
     }
 
