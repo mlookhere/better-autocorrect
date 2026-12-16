@@ -6,7 +6,7 @@ final class KeyboardViewController: UIInputViewController {
     private let engine = EnglishBaseline.engine()
     private var word: TrackedWord?
     private var receipt: CorrectionReceipt?
-    private var editing = false
+    private var isApplyingEdit = false
     private var shifted = false
     private var symbols = false
     private var lastKeyboardType: UIKeyboardType?
@@ -55,7 +55,7 @@ final class KeyboardViewController: UIInputViewController {
 
     override func textDidChange(_ textInput: (any UITextInput)?) {
         super.textDidChange(textInput)
-        guard isViewLoaded, !editing else { return }
+        guard isViewLoaded, !isApplyingEdit else { return }
         let current = snapshot()
         if word?.snapshot != current { word = nil }
         if receipt?.undo(at: current) == nil { receipt = nil }
@@ -65,7 +65,7 @@ final class KeyboardViewController: UIInputViewController {
 
     override func selectionDidChange(_ textInput: (any UITextInput)?) {
         super.selectionDidChange(textInput)
-        guard isViewLoaded, !editing else { return }
+        guard isViewLoaded, !isApplyingEdit else { return }
         let current = snapshot()
         if word?.snapshot != current { word = nil }
         if receipt?.undo(at: current) == nil { receipt = nil }
@@ -73,7 +73,7 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private var allowsCorrection: Bool {
-        textDocumentProxy.keyboardType == .default &&
+        (textDocumentProxy.keyboardType ?? .default) == .default &&
         textDocumentProxy.autocorrectionType != .no &&
         textDocumentProxy.isSecureTextEntry != true
     }
@@ -176,10 +176,10 @@ final class KeyboardViewController: UIInputViewController {
         let before = snapshot()
         let previous = allowsCorrection ? word : nil
         receipt = nil
-        editing = true
+        isApplyingEdit = true
         textDocumentProxy.insertText(value)
         let after = snapshot()
-        editing = false
+        isApplyingEdit = false
         word = allowsCorrection ? TrackedWord.advance(previous: previous, letter: value, from: before, to: after) : nil
         if shifted {
             shifted = false
@@ -191,9 +191,9 @@ final class KeyboardViewController: UIInputViewController {
     private func delete() {
         word = nil
         receipt = nil
-        editing = true
+        isApplyingEdit = true
         textDocumentProxy.deleteBackward()
-        editing = false
+        isApplyingEdit = false
         refreshSuggestions()
     }
 
@@ -210,10 +210,10 @@ final class KeyboardViewController: UIInputViewController {
         else { return false }
         self.word = nil
         receipt = nil
-        editing = true
+        isApplyingEdit = true
         perform(edit)
         receipt = CorrectionReceipt(word: word, edit: edit, after: snapshot())
-        editing = false
+        isApplyingEdit = false
         refreshSuggestions()
         return true
     }
@@ -224,22 +224,22 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func undo() {
-        guard let edit = receipt?.undo(at: snapshot()) else {
+        guard allowsCorrection, let edit = receipt?.undo(at: snapshot()) else {
             receipt = nil
             refreshSuggestions()
             return
         }
         receipt = nil
         word = nil
-        editing = true
+        isApplyingEdit = true
         perform(edit)
-        editing = false
+        isApplyingEdit = false
         refreshSuggestions()
     }
 
     private func refreshSuggestions() {
         clear(suggestions)
-        if let receipt, receipt.undo(at: snapshot()) != nil {
+        if allowsCorrection, let receipt, receipt.undo(at: snapshot()) != nil {
             suggestions.addArrangedSubview(key("Undo correction") { [weak self] in self?.undo() })
             return
         }
@@ -253,9 +253,9 @@ final class KeyboardViewController: UIInputViewController {
         case .suggest(let values): candidates = values
         case .replace(let value): candidates = [value]
         }
-        suggestions.addArrangedSubview(key(word.token, label: "Keep " + word.token) { [weak self] in self?.insert(" ") })
+        suggestions.addArrangedSubview(key(word.token, label: "Keep " + word.token) { [weak self] in guard let self, self.word == word, self.snapshot() == word.snapshot else { return }; self.insert(" ") })
         for candidate in candidates.prefix(2) {
-            suggestions.addArrangedSubview(key(candidate) { [weak self] in _ = self?.apply(candidate) })
+            suggestions.addArrangedSubview(key(candidate) { [weak self] in guard let self, self.word == word, self.snapshot() == word.snapshot else { return }; _ = self.apply(candidate) })
         }
     }
 }
