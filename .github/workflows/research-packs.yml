@@ -1,0 +1,32 @@
+name: Real research packs
+on:
+  push:
+    branches: ['work/15-language-pack']
+    paths: ['tools/**', '.github/workflows/research-packs.yml']
+  pull_request:
+    branches: [dev]
+    paths: ['tools/build_research_packs.py', 'tools/test_build_research_packs.py', 'tools/compile_language_pack.py', '.github/workflows/research-packs.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  real-packs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: a99923dd05fd613d774e811f71d591193ff4c62c
+          path: acquisition
+      - run: python -m unittest discover -s tools -p 'test_*pack*.py'
+      - run: python acquisition/tools/language_data.py --manifest acquisition/data/sources.json --output research-inputs
+      - run: python tools/build_research_packs.py --acquisition research-inputs --manifest acquisition/data/sources.json --output research-packs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: research-pack-inventory
+          path: |
+            research-packs/inventory.json
+            research-inputs/report.json
+            research-inputs/*.notice.txt
+          if-no-files-found: error
