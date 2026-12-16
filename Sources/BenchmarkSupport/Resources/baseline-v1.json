@@ -1,0 +1,387 @@
+[
+  {
+    "id": "v1-1",
+    "split": "calibration",
+    "category": "reviewed",
+    "typed": "teh",
+    "intended": "the"
+  },
+  {
+    "id": "v1-2",
+    "split": "calibration",
+    "category": "reviewed",
+    "typed": "adn",
+    "intended": "and"
+  },
+  {
+    "id": "v1-3",
+    "split": "calibration",
+    "category": "reviewed",
+    "typed": "recieve",
+    "intended": "receive"
+  },
+  {
+    "id": "v1-4",
+    "split": "calibration",
+    "category": "reviewed",
+    "typed": "definately",
+    "intended": "definitely"
+  },
+  {
+    "id": "v1-5",
+    "split": "calibration",
+    "category": "reviewed",
+    "typed": "becuase",
+    "intended": "because"
+  },
+  {
+    "id": "v1-6",
+    "split": "calibration",
+    "category": "reviewed",
+    "typed": "freind",
+    "intended": "friend"
+  },
+  {
+    "id": "v1-7",
+    "split": "calibration",
+    "category": "reviewed",
+    "typed": "thier",
+    "intended": "their"
+  },
+  {
+    "id": "v1-8",
+    "split": "calibration",
+    "category": "reviewed",
+    "typed": "tomorow",
+    "intended": "tomorrow"
+  },
+  {
+    "id": "v1-9",
+    "split": "calibration",
+    "category": "clean",
+    "typed": "the",
+    "intended": "the"
+  },
+  {
+    "id": "v1-10",
+    "split": "calibration",
+    "category": "clean",
+    "typed": "their",
+    "intended": "their"
+  },
+  {
+    "id": "v1-11",
+    "split": "calibration",
+    "category": "clean",
+    "typed": "hello",
+    "intended": "hello"
+  },
+  {
+    "id": "v1-12",
+    "split": "calibration",
+    "category": "clean",
+    "typed": "friend",
+    "intended": "friend"
+  },
+  {
+    "id": "v1-13",
+    "split": "calibration",
+    "category": "clean",
+    "typed": "because",
+    "intended": "because"
+  },
+  {
+    "id": "v1-14",
+    "split": "calibration",
+    "category": "clean",
+    "typed": "work",
+    "intended": "work"
+  },
+  {
+    "id": "v1-15",
+    "split": "calibration",
+    "category": "name",
+    "typed": "Alex",
+    "intended": "Alex"
+  },
+  {
+    "id": "v1-16",
+    "split": "calibration",
+    "category": "nonprose",
+    "typed": "teh.com",
+    "intended": "teh.com"
+  },
+  {
+    "id": "v1-17",
+    "split": "calibration",
+    "category": "adjacent",
+    "typed": "gello",
+    "intended": "hello"
+  },
+  {
+    "id": "v1-18",
+    "split": "calibration",
+    "category": "deletion",
+    "typed": "helo",
+    "intended": "hello"
+  },
+  {
+    "id": "v1-19",
+    "split": "calibration",
+    "category": "transposition",
+    "typed": "hlelo",
+    "intended": "hello"
+  },
+  {
+    "id": "v1-20",
+    "split": "calibration",
+    "category": "ambiguity",
+    "typed": "cot",
+    "intended": "cat"
+  },
+  {
+    "id": "v1-21",
+    "split": "holdout",
+    "category": "adjacent",
+    "typed": "gey",
+    "intended": "get"
+  },
+  {
+    "id": "v1-22",
+    "split": "holdout",
+    "category": "adjacent",
+    "typed": "giod",
+    "intended": "good"
+  },
+  {
+    "id": "v1-23",
+    "split": "holdout",
+    "category": "adjacent",
+    "typed": "woth",
+    "intended": "with"
+  },
+  {
+    "id": "v1-24",
+    "split": "holdout",
+    "category": "adjacent",
+    "typed": "yiu",
+    "intended": "you"
+  },
+  {
+    "id": "v1-25",
+    "split": "holdout",
+    "category": "adjacent",
+    "typed": "habe",
+    "intended": "have"
+  },
+  {
+    "id": "v1-26",
+    "split": "holdout",
+    "category": "deletion",
+    "typed": "peple",
+    "intended": "people"
+  },
+  {
+    "id": "v1-27",
+    "split": "holdout",
+    "category": "deletion",
+    "typed": "mesage",
+    "intended": "message"
+  },
+  {
+    "id": "v1-28",
+    "split": "holdout",
+    "category": "insertion",
+    "typed": "helllo",
+    "intended": "hello"
+  },
+  {
+    "id": "v1-29",
+    "split": "holdout",
+    "category": "insertion",
+    "typed": "thatt",
+    "intended": "that"
+  },
+  {
+    "id": "v1-30",
+    "split": "holdout",
+    "category": "transposition",
+    "typed": "thsi",
+    "intended": "this"
+  },
+  {
+    "id": "v1-31",
+    "split": "holdout",
+    "category": "transposition",
+    "typed": "woudl",
+    "intended": "would"
+  },
+  {
+    "id": "v1-32",
+    "split": "holdout",
+    "category": "transposition",
+    "typed": "raelly",
+    "intended": "really"
+  },
+  {
+    "id": "v1-33",
+    "split": "holdout",
+    "category": "multiple",
+    "typed": "beleve",
+    "intended": "believe"
+  },
+  {
+    "id": "v1-34",
+    "split": "holdout",
+    "category": "multiple",
+    "typed": "defnitly",
+    "intended": "definitely"
+  },
+  {
+    "id": "v1-35",
+    "split": "holdout",
+    "category": "multiple",
+    "typed": "recive",
+    "intended": "receive"
+  },
+  {
+    "id": "v1-36",
+    "split": "holdout",
+    "category": "clean",
+    "typed": "there",
+    "intended": "there"
+  },
+  {
+    "id": "v1-37",
+    "split": "holdout",
+    "category": "clean",
+    "typed": "then",
+    "intended": "then"
+  },
+  {
+    "id": "v1-38",
+    "split": "holdout",
+    "category": "clean",
+    "typed": "cat",
+    "intended": "cat"
+  },
+  {
+    "id": "v1-39",
+    "split": "holdout",
+    "category": "clean",
+    "typed": "cut",
+    "intended": "cut"
+  },
+  {
+    "id": "v1-40",
+    "split": "holdout",
+    "category": "clean",
+    "typed": "not",
+    "intended": "not"
+  },
+  {
+    "id": "v1-41",
+    "split": "holdout",
+    "category": "clean",
+    "typed": "today",
+    "intended": "today"
+  },
+  {
+    "id": "v1-42",
+    "split": "holdout",
+    "category": "clean",
+    "typed": "believe",
+    "intended": "believe"
+  },
+  {
+    "id": "v1-43",
+    "split": "holdout",
+    "category": "clean",
+    "typed": "receive",
+    "intended": "receive"
+  },
+  {
+    "id": "v1-44",
+    "split": "holdout",
+    "category": "name",
+    "typed": "iPhone",
+    "intended": "iPhone"
+  },
+  {
+    "id": "v1-45",
+    "split": "holdout",
+    "category": "name",
+    "typed": "Qwen",
+    "intended": "Qwen"
+  },
+  {
+    "id": "v1-46",
+    "split": "holdout",
+    "category": "name",
+    "typed": "Nippytime",
+    "intended": "Nippytime"
+  },
+  {
+    "id": "v1-47",
+    "split": "holdout",
+    "category": "slang",
+    "typed": "lol",
+    "intended": "lol"
+  },
+  {
+    "id": "v1-48",
+    "split": "holdout",
+    "category": "slang",
+    "typed": "brb",
+    "intended": "brb"
+  },
+  {
+    "id": "v1-49",
+    "split": "holdout",
+    "category": "slang",
+    "typed": "gonna",
+    "intended": "gonna"
+  },
+  {
+    "id": "v1-50",
+    "split": "holdout",
+    "category": "nonprose",
+    "typed": "foo@bar.com",
+    "intended": "foo@bar.com"
+  },
+  {
+    "id": "v1-51",
+    "split": "holdout",
+    "category": "nonprose",
+    "typed": "@teh",
+    "intended": "@teh"
+  },
+  {
+    "id": "v1-52",
+    "split": "holdout",
+    "category": "nonprose",
+    "typed": "3rd",
+    "intended": "3rd"
+  },
+  {
+    "id": "v1-53",
+    "split": "holdout",
+    "category": "nonprose",
+    "typed": "你好",
+    "intended": "你好"
+  },
+  {
+    "id": "v1-54",
+    "split": "holdout",
+    "category": "nonprose",
+    "typed": "don't",
+    "intended": "don't"
+  },
+  {
+    "id": "v1-55",
+    "split": "holdout",
+    "category": "nonprose",
+    "typed": "API",
+    "intended": "API"
+  }
+]

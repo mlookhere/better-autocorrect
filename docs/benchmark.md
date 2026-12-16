@@ -1,0 +1,9 @@
+# Benchmark v1
+
+Run `swift run -c release autocorrect-benchmark` on macOS (also pure Swift on Linux with Swift 6). CI executes it and records the JSON report. The keyboard target does not depend on BenchmarkSupport.
+
+This hand-authored synthetic bootstrap fixture is authored for the project, contains no private messages, and requires no third-party dataset. No random generation yet; inputs and labels are versioned in Sources/BenchmarkSupport/Resources/baseline-v1.json. Calibration includes the eight existing reviewed typo mappings; holdout excludes those exact inputs (case-insensitive). The baseline lexicon itself is already known to the authors, so this is a regression fixture, not a statistically independent blind test. No production accuracy claim. Future corpus: license/provenance manifest, fixed seeds, split by source and typo family before tuning; maintain a sealed representative external holdout. Real-world tests and controlled Gboard/iOS comparisons are separate.
+
+Metrics: replacement precision = correct replacements / nonidentity replacements; recall = correct replacements / typo cases; false clean corrections per 100 clean inputs; top-3 recall = expected correction in first three suggestions or correct single replacement. Wrong typo replacements count against precision. Undefined ratios omitted in JSON, not treated as perfect. Per-category raw counts included. Timings are warmed, local decision-only nearest-rank p50/p95, not iPhone end-to-end timing. Cases are single input tokens or protected non-prose strings; sentence/space correction fixtures are deferred until a context-capable interface exists.
+
+Do not tune using holdout failures; use calibration and add independent test cases. No hard precision gate on the tiny bootstrap fixture. Establish representative sample sizes and paired regression thresholds before enabling automatic replacement expansion.
