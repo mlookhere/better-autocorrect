@@ -19,6 +19,15 @@ class LanguageDataTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             list(parse_aosp(["word=test,f=256"]))
 
+    def test_aosp_real_metadata_and_fail_closed_flags(self):
+        rows = list(parse_aosp(["word=hello,f=200,flags=,originalFreq=200",
+                               "word=world,f=120,flags=offensive,originalFreq=120",
+                               "word=test,f=120,flags=,originalFreq=bad",
+                               "word=foo,f=whitelist",
+                               "word=bar,f=120,flags=,future_field=1"]))
+        self.assertTrue(rows[0]["eligible"])
+        self.assertFalse(any(row["eligible"] for row in rows[1:]))
+
     def test_counts_not_spelling_authority(self):
         row = next(parse_counts(["hello world 123"], 2))
         self.assertEqual(row["count"], 123)
