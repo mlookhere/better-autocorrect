@@ -1,0 +1,46 @@
+# Living roadmap — Better Autocorrect
+
+Control issue #6. This file describes durable priorities, not a claim that every item is implemented. Update it in milestone PRs; use GitHub issues as the source of current task state and CI as evidence.
+
+## Operating model
+- Read dev/main, control issue, active issues/PRs and exact-head CI before changes. Resume existing work; one issue / branch / PR into dev. Never merge red, pending or absent checks; keep main release-only.
+- At milestone end record shipped scope, regression tests, metrics, decisions, remaining gaps and next highest-risk work. Reprioritize by severity: text corruption/privacy > install/build blockers > accuracy > responsiveness > parity > optional features.
+- New experiments start suggestion-only or offline. No automatic behavior expansion without held-out evidence. Scope changes and deferred work stay explicit.
+- Native Swift/UIKit extension; SwiftUI containing app; pure Swift core. Offline baseline with no Full Access. No external runtime libraries unless evidence justifies them. XcodeGen is a build-time tool, not a runtime dependency. English QWERTY first; iOS 18 minimum provisional.
+
+## Dependency-driven milestones
+| ID | Deliverable | Exit criteria | State |
+|---|---|---|---|
+| M1 | Swift core, explicit typo map and intent protection | Exact-head core tests pass | Merged PR #3 |
+| M1a | QWERTY weighted error cost | Cost tests and CI pass | Merged PR #5 |
+| M2 | Native extension, practice app, safe text edits and undo | Core + simulator build; device smoke separately | Issue #2 active |
+| M3 | Evaluation harness and corpus governance | Versioned synthetic/clean/typo fixtures, disjoint train/calibration/test, metrics output and reproducible seeds | Next |
+| M4 | Licensed frequency lexicon and candidate index | Provenance/license manifest, bounded top-K retrieval; measure memory and p95; original always present | Planned |
+| M5 | Probabilistic ranker | Weighted error cost + frequency + calibrated margin; protect clean words; held-out precision/recall gains | Planned |
+| M6 | Context and segmentation | Compact n-grams, contractions, split/merge, real-word suggestions; test ambiguity and multilingual code-switch abstention | Planned |
+| M7 | Android-style interaction and touch | Layout parity, shift/caps, long press/repeat delete, cursor, return traits, touch likelihood, accessible keyboard, device tests | Planned |
+| M8 | Personal adaptation | Explicit positive/negative feedback, local protected vocabulary, bounded offsets/priors, reset/private controls; no raw history | Planned |
+| M9 | Qwen offline teacher | Pinned model/license, synthetic or deliberately supplied examples, structured labels, human/held-out validation; compact data export | Planned |
+| M10 | Performance and compatibility | Cold-start, memory, p95 latency, thermal/battery and host/device matrix; release regression gates | Planned |
+| M11 | Optional research contribution | Separate consent, threat model, minimal non-text data or reviewed practice examples, retention/deletion and Apple review assessment; no automatic typed-message export | Optional, blocked on privacy design |
+| M12 | Distribution and ongoing release | Signing, TestFlight, accessibility/privacy checks, store assets and rollback plan; measured comparison with Gboard and stock iOS | Planned |
+| M13 | Multilingual/swipe | Language-specific corpora, layouts, segmentation and gesture decoding, separate per-language evaluation | Deferred until English baseline |
+
+M3 and M4 may proceed independently of device signing after M2 CI. M7 can move earlier if device testing exposes blockers. M9 is a development pipeline, not a runtime dependency. See android-inspired-learning.md for the detailed privacy and AI architecture.
+
+## Scorecard (targets, not measured)
+- Automatic replacement precision >=98%; false replacement <=0.2 per 100 clean words; report recall and top-3 recall, not just precision.
+- Compare against prior release plus Gboard and stock iOS using identical controlled cases. Include fast taps, multiple typos, names, URLs, slang, punctuation and real-word errors.
+- Report p50/p95 ranking latency; p95 <=20 ms on oldest supported physical device. Measure extension launch, peak memory, battery and thermal behavior separately; no fabricated budget.
+- Zero automatic outbound typed text; no mandatory network/Full Access. Undo only when document and visible context still match.
+- Every change has unit/fixture coverage; simulator builds must pass; device-only claims require recorded physical validation.
+- Data/model packages versioned, bounded, licensed, validated and rollbackable; no downloaded executable code.
+
+## Current risks / decisions
+- Apple proxy may return nil/truncated context; M2 abstains on unknown after-context. Check practical behavior on real devices before relaxing safeguards.
+- Tiny hand-authored lexicon and heuristic weights do not establish production quality. No language model, touch adaptation or Qwen integration yet.
+- Standard GitHub connector performs writes where Direct MCP account lacks collaborator permissions. Device signing requires owner-controlled Apple credentials; no signing secrets in repo.
+- Main is not a release yet. Keep release scope narrow until metrics and device smoke pass.
+
+## Update template
+Date / issue / PR / head SHA; what changed; exact checks and measured metrics; regression evidence; decision or risk; next issue and rationale.
