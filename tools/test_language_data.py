@@ -1,5 +1,5 @@
 import unittest
-from language_data import git_blob, parse_aosp, parse_counts, parse_cmu, normalized
+from language_data import git_blob, parse_aosp, parse_counts, parse_cmu, parse_wordlist, normalized
 
 class LanguageDataTests(unittest.TestCase):
     def test_blob(self):
@@ -25,6 +25,12 @@ class LanguageDataTests(unittest.TestCase):
         self.assertFalse(row["eligible"])
         with self.assertRaises(ValueError):
             list(parse_counts(["word -1"], 1))
+
+    def test_wordlist_preserves_case(self):
+        rows = list(parse_wordlist(["Hello", "don't", "colour", ""]))
+        self.assertEqual(rows[0]["surface"], "Hello")
+        self.assertEqual(rows[0]["key"], "hello")
+        self.assertFalse(any(row["eligible"] for row in rows))
 
     def test_pronunciation_variants(self):
         row = next(parse_cmu(["read(2) R EH1 D # comment"]))
