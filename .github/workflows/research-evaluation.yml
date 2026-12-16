@@ -1,0 +1,65 @@
+name: Real-corpus ranking evaluation
+on:
+  push:
+    branches: [work/19-frequency-evaluation]
+    paths: ['Sources/AutocorrectCore/FrequencyPrior.swift', 'Tests/AutocorrectCoreTests/FrequencyPriorTests.swift', 'tools/research-evaluation/**', '.github/workflows/research-evaluation.yml']
+  pull_request:
+    branches: [dev]
+    paths: ['Sources/AutocorrectCore/FrequencyPrior.swift', 'Tests/AutocorrectCoreTests/FrequencyPriorTests.swift', 'tools/research-evaluation/**', '.github/workflows/research-evaluation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  real-ranking:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: a99923dd05fd613d774e811f71d591193ff4c62c
+          path: acquisition
+      - uses: actions/checkout@v4
+        with:
+          ref: b49a62110c7b65f654335783225e72567e7a59a4
+          path: pack-builder
+      - uses: actions/checkout@v4
+        with:
+          ref: 90c51263ec40ec6ec6053204f05121a88f6b85b8
+          path: index
+      - uses: actions/checkout@v4
+        with:
+          ref: 5b5c9fcd9fbcf4fc100a48b1164a16e5631570c3
+          path: ranker
+      - run: swift --version
+      - run: python acquisition/tools/language_data.py --manifest acquisition/data/sources.json --output research-inputs
+      - run: python pack-builder/tools/build_research_packs.py --acquisition research-inputs --manifest acquisition/data/sources.json --output research-packs
+      - name: Assemble isolated Swift evaluation package
+        run: |
+          mkdir -p evaluation/Sources/ResearchEvaluation
+          cp tools/research-evaluation/Package.swift evaluation/Package.swift
+          cp tools/research-evaluation/main.swift evaluation/Sources/ResearchEvaluation/main.swift
+          cp -r Sources/AutocorrectCore Sources/BenchmarkSupport evaluation/Sources/
+          cp -r Tests evaluation/
+          cp index/Sources/AutocorrectCore/IndexedLexicon.swift evaluation/Sources/AutocorrectCore/
+          cp index/Tests/AutocorrectCoreTests/IndexedLexiconTests.swift evaluation/Tests/AutocorrectCoreTests/
+          cp pack-builder/Sources/AutocorrectCore/ResearchLanguagePack.swift evaluation/Sources/AutocorrectCore/
+          cp pack-builder/Tests/AutocorrectCoreTests/ResearchLanguagePackTests.swift evaluation/Tests/AutocorrectCoreTests/
+          cp ranker/Sources/AutocorrectCore/CandidateRanker.swift evaluation/Sources/AutocorrectCore/
+          cp ranker/Tests/AutocorrectCoreTests/CandidateRankerTests.swift evaluation/Tests/AutocorrectCoreTests/
+      - run: swift test --package-path evaluation
+      - run: swift build --package-path evaluation -c release --product research-evaluation
+      - name: Evaluate both actual lexical packs
+        run: |
+          bin="$(swift build --package-path evaluation -c release --show-bin-path)/research-evaluation"
+          for pack in aosp-en aosp-en-us; do
+            /usr/bin/time -v "$bin" "research-packs/$pack.tsv" research-packs/symspell-unigram.jsonl > "$pack-evaluation.json"
+            cat "$pack-evaluation.json"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: real-corpus-evaluation
+          path: |
+            *-evaluation.json
+            research-packs/inventory.json
+          if-no-files-found: error
