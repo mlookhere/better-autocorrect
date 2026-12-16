@@ -51,6 +51,18 @@ struct SafeEditingTests {
         #expect(TrackedWord.advance(previous: nil, letter: "t", from: state(""), to: state("t", id: UUID())) == nil)
     }
 
+    @Test func rejectsUnexpectedHostMutations() throws {
+        #expect(TrackedWord.advance(previous: nil, letter: "t",
+                                    from: state("hello "), to: state("different t")) == nil)
+        #expect(TrackedWord.advance(previous: nil, letter: "t",
+                                    from: state("hello "), to: state("t")) == nil)
+        #expect(TrackedWord.advance(previous: nil, letter: "t",
+                                    from: state(nil, hasText: true), to: state("t")) == nil)
+        let tracked = try word()
+        let edit = try #require(tracked.replacement(with: "the", separator: " ", at: tracked.snapshot))
+        #expect(CorrectionReceipt(word: tracked, edit: edit, after: state("different the ")) == nil)
+    }
+
     @Test func rejectsUnsupportedEdits() throws {
         let tracked = try word()
         for candidate in ["", "teh", "the.com", "two words", "你好"] {
