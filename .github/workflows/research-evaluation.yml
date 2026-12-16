@@ -24,11 +24,11 @@ jobs:
           path: pack-builder
       - uses: actions/checkout@v4
         with:
-          ref: 90c51263ec40ec6ec6053204f05121a88f6b85b8
+          ref: ffdd98b8b71778bdccc190e54db4b4e4d4a74187
           path: index
       - uses: actions/checkout@v4
         with:
-          ref: 5b5c9fcd9fbcf4fc100a48b1164a16e5631570c3
+          ref: 629ed42cfbde15627b09c6d57d04e288ff012a1e
           path: ranker
       - run: swift --version
       - run: python acquisition/tools/language_data.py --manifest acquisition/data/sources.json --output research-inputs
