@@ -21,6 +21,8 @@ public struct IndexedLexicon: Sendable {
         public let originalIsKnown: Bool
         public let candidates: [Candidate]
         public let probes: Int
+        public let totalMatches: Int
+        public var isComplete: Bool { probes > 0 && candidates.count == totalMatches }
     }
 
     public enum ValidationError: Error, Equatable {
@@ -55,8 +57,17 @@ public struct IndexedLexicon: Sendable {
     /// transposition. Work is bounded by input length, not dictionary size.
     /// No automatic replacements are authorized by this method.
     public func lookup(_ original: String, limit: Int = 3) -> Lookup {
-        guard Self.valid(original), limit > 0 else {
-            return Lookup(original: original, originalIsKnown: contains(original), candidates: [], probes: 0)
+        search(original, limit: max(0, min(limit, 16)))
+    }
+
+    /// Complete one-edit candidate set for confidence comparison, not a UI list.
+    public func lookupAll(_ original: String) -> Lookup {
+        search(original, limit: nil)
+    }
+
+    private func search(_ original: String, limit: Int?) -> Lookup {
+        guard Self.valid(original), limit != 0 else {
+            return Lookup(original: original, originalIsKnown: contains(original), candidates: [], probes: 0, totalMatches: 0)
         }
         let bytes = Array(original.utf8)
         var seen = Set<String>()
@@ -106,6 +117,7 @@ public struct IndexedLexicon: Sendable {
             return $0.entry.word < $1.entry.word
         }
         return Lookup(original: original, originalIsKnown: contains(original),
-                      candidates: Array(matches.prefix(min(limit, 16))), probes: seen.count)
+                      candidates: limit.map { Array(matches.prefix($0)) } ?? matches,
+                      probes: seen.count, totalMatches: matches.count)
     }
 }
