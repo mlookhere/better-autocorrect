@@ -1,5 +1,5 @@
-aggro
 afk
+aggro
 anime
 api
 async
@@ -10,12 +10,12 @@ bitrate
 bluetooth
 bot
 brb
-bugfix
 buff
+bugfix
 cache
 captcha
-checksum
 chatbot
+checksum
 chill
 cli
 codec
@@ -24,8 +24,8 @@ configs
 cpu
 cron
 css
-debug
 debuff
+debug
 dev
 devops
 discord
@@ -36,8 +36,8 @@ emoji
 endpoint
 esports
 ethernet
-frontend
 fps
+frontend
 ftw
 gg
 git
@@ -53,8 +53,8 @@ html
 http
 https
 idk
-imo
 imho
+imo
 ios
 ipv
 javascript
@@ -89,7 +89,6 @@ offline
 omw
 opsec
 otp
-p2p
 pak
 ping
 plugin
@@ -125,8 +124,8 @@ sync
 sysadmin
 tbh
 thx
-tls
 tldr
+tls
 todo
 tokenizer
 toolchain
