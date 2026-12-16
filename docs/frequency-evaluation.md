@@ -11,3 +11,6 @@ PR job 153663505567 at head 19aaad3 passed 37 assembled Swift tests (4 benchmark
 
 ## Preservation experiment
 The four SCOWL dialect packs now load into an exact-form preservation-only set. Only valid lowercase ASCII surfaces with identical normalized keys are accepted; case-only names and unsupported surfaces cannot become lowercase protected terms by accident. All dialects are preserved in this experiment rather than treating legitimate alternate spellings as errors. Explicit protected terms are exact. The evaluator reports both the original ranked decisions and the protection experiment on the same visible fixtures; no thresholds are tuned against holdout. Potential cost: rare legitimate words overlapping actual typos may suppress intended corrections. Compare both recall and unwanted clean suggestions. No runtime changes or distribution approval.
+
+## Automatic-first experiment
+Retain the suggestion-only comparator. Evaluate full one-edit retrieval, explicit replacement mode, and unchanged original/dialect protection. Report automatic correct/wrong/clean replacements, not just suggestion recall. Thresholds fixed before the run; do not tune the visible holdout. The original frequency source's coverage is not proof of intent. This experiment does not ship or enable live automatic replacement.
