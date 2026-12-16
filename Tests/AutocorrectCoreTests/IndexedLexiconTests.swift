@@ -60,6 +60,19 @@ struct IndexedLexiconTests {
         #expect(first.lookup(String(repeating: "a", count: 33)).probes == 0)
     }
 
+    @Test func fullSearchDoesNotHideCompetitors() throws {
+        let words = (97...122).map { (String(decoding: [UInt8($0), 97, 116], as: UTF8.self), UInt64(1)) }
+        let index = try lexicon(words)
+        let limited = index.lookup("cat", limit: 3)
+        let full = index.lookupAll("cat")
+        #expect(limited.totalMatches == 25)
+        #expect(!limited.isComplete)
+        #expect(full.isComplete)
+        #expect(full.candidates.count == 25)
+        #expect(full.candidates.prefix(3).map(\.entry.word) == limited.candidates.map(\.entry.word))
+        #expect(!index.lookupAll("CAT").isComplete)
+    }
+
     @Test func invalidAndDuplicateEntriesRejected() {
         #expect(throws: IndexedLexicon.ValidationError.invalidWord("Hello")) {
             try lexicon([("Hello", 1)])
