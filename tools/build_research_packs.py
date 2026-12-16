@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 
+from compile_auxiliary_pack import compile_auxiliary
 from compile_language_pack import compile_pack, digest, MAX_INPUT, SOURCES
 
 def read_bounded(path):
@@ -40,6 +41,10 @@ def build(acquisition, manifest, output):
             if pack_report["entries"] < 10_000:
                 raise ValueError(f"{name}: insufficient compiled vocabulary")
             (output / f"{name}.tsv").write_bytes(pack)
+            entry["compiled"] = pack_report
+        else:
+            pack, pack_report = compile_auxiliary(normalized, source)
+            (output / f"{name}.jsonl").write_bytes(pack)
             entry["compiled"] = pack_report
         inventory.append(entry)
     if not SOURCES <= expected.keys():
