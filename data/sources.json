@@ -1,0 +1,102 @@
+{
+  "schema": 1,
+  "policy": "Research acquisition only; no shipping until individual source notices and derived-data license reviewed.",
+  "sources": [
+    {
+      "id": "aosp-en-us",
+      "role": "keyboard",
+      "url": "https://android.googlesource.com/platform/packages/inputmethods/LatinIME/+/refs/heads/main/dictionaries/en_US_wordlist.combined.gz?format=TEXT",
+      "encoding": "gitiles-base64",
+      "blob": "8aed9c5e0b94d0f3e9654f66104d7af1e84c454f",
+      "format": "aosp",
+      "license": "Apache-2.0 plus NOTICE; verify Lexiteria attribution and dictionary-specific terms",
+      "notice": "https://android.googlesource.com/platform/packages/inputmethods/LatinIME/+/refs/heads/main/NOTICE?format=TEXT",
+      "status": "research-only"
+    },
+    {
+      "id": "aosp-en",
+      "role": "keyboard",
+      "url": "https://android.googlesource.com/platform/packages/inputmethods/LatinIME/+/refs/heads/main/dictionaries/en_wordlist.combined.gz?format=TEXT",
+      "encoding": "gitiles-base64",
+      "blob": "7fe6618cf83c029ce2c9d8516fe41c88441609f5",
+      "format": "aosp",
+      "license": "Apache-2.0 plus NOTICE; verify dictionary-specific terms",
+      "notice": "https://android.googlesource.com/platform/packages/inputmethods/LatinIME/+/refs/heads/main/NOTICE?format=TEXT",
+      "status": "research-only"
+    },
+    {
+      "id": "symspell-unigram",
+      "role": "frequency",
+      "url": "https://raw.githubusercontent.com/wolfgarbe/SymSpell/91fe939e9c1259813ee817e95239629c5badf8ec/SymSpell/frequency_dictionary_en_82_765.txt",
+      "blob": "3682dedea3400a7f3ff34d521844c9c0c427ed74",
+      "format": "unigram",
+      "license": "MIT code; Google Books and SCOWL data attribution and terms separately",
+      "notice": "https://raw.githubusercontent.com/wolfgarbe/SymSpell/91fe939e9c1259813ee817e95239629c5badf8ec/README.md",
+      "status": "research-only"
+    },
+    {
+      "id": "symspell-bigram",
+      "role": "context",
+      "url": "https://raw.githubusercontent.com/wolfgarbe/SymSpell/91fe939e9c1259813ee817e95239629c5badf8ec/SymSpell/frequency_bigramdictionary_en_243_342.txt",
+      "blob": "c7cfb005b460aa1e4b3462111ffaf08861bd4ffd",
+      "format": "bigram",
+      "license": "MIT code; upstream data terms separately",
+      "notice": "https://raw.githubusercontent.com/wolfgarbe/SymSpell/91fe939e9c1259813ee817e95239629c5badf8ec/README.md",
+      "status": "research-only"
+    },
+    {
+      "id": "cmudict",
+      "role": "phonetics",
+      "url": "https://raw.githubusercontent.com/cmusphinx/cmudict/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict",
+      "blob": "2c0411740cce3e2026a80b90b650d5f6a7258164",
+      "format": "cmu",
+      "license": "BSD-style CMU license; retain notice",
+      "notice": "https://raw.githubusercontent.com/cmusphinx/cmudict/74790861f652b15e4ac49015a90074ad62a27690/LICENSE",
+      "status": "research-only"
+    },
+    {
+      "id": "scowl-en_US",
+      "role": "spelling",
+      "locale": "en_US",
+      "format": "wordlist",
+      "url": "https://raw.githubusercontent.com/en-wl/wordlist-diff/fb126c0b3666c73ee6e2e76a0302c3725cca0ac7/en_US.txt",
+      "blob": "2f851e84a7f58f928f0ca852ee3c156381a8ca54",
+      "license": "SCOWL composite Copyright; verify all terms before shipping",
+      "notice": "https://raw.githubusercontent.com/en-wl/wordlist-diff/fb126c0b3666c73ee6e2e76a0302c3725cca0ac7/Copyright",
+      "status": "research-only"
+    },
+    {
+      "id": "scowl-en_GB-ise",
+      "role": "spelling",
+      "locale": "en_GB-ise",
+      "format": "wordlist",
+      "url": "https://raw.githubusercontent.com/en-wl/wordlist-diff/fb126c0b3666c73ee6e2e76a0302c3725cca0ac7/en_GB-ise.txt",
+      "blob": "ad745c6ba11bb6d5c7a3917d5ba441a2d3a39ea4",
+      "license": "SCOWL composite Copyright; verify all terms before shipping",
+      "notice": "https://raw.githubusercontent.com/en-wl/wordlist-diff/fb126c0b3666c73ee6e2e76a0302c3725cca0ac7/Copyright",
+      "status": "research-only"
+    },
+    {
+      "id": "scowl-en_CA",
+      "role": "spelling",
+      "locale": "en_CA",
+      "format": "wordlist",
+      "url": "https://raw.githubusercontent.com/en-wl/wordlist-diff/fb126c0b3666c73ee6e2e76a0302c3725cca0ac7/en_CA.txt",
+      "blob": "93c40d877c4366efdd94028288c63a264f98784d",
+      "license": "SCOWL composite Copyright; verify all terms before shipping",
+      "notice": "https://raw.githubusercontent.com/en-wl/wordlist-diff/fb126c0b3666c73ee6e2e76a0302c3725cca0ac7/Copyright",
+      "status": "research-only"
+    },
+    {
+      "id": "scowl-en_AU",
+      "role": "spelling",
+      "locale": "en_AU",
+      "format": "wordlist",
+      "url": "https://raw.githubusercontent.com/en-wl/wordlist-diff/fb126c0b3666c73ee6e2e76a0302c3725cca0ac7/en_AU.txt",
+      "blob": "5861c7a65dd9a307714df7e33574840902169454",
+      "license": "SCOWL composite Copyright; verify all terms before shipping",
+      "notice": "https://raw.githubusercontent.com/en-wl/wordlist-diff/fb126c0b3666c73ee6e2e76a0302c3725cca0ac7/Copyright",
+      "status": "research-only"
+    }
+  ]
+}
