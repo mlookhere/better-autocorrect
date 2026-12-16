@@ -17,7 +17,7 @@ public enum ReplacementConsensus {
         }
         let first = alternatives(single)
         let broader = alternatives(expanded)
-        if complete, case .replace(let value) = single, broader.first == value {
+        if complete, case .replace(let value) = single, expanded == .replace(value) {
             return .replace(value)
         }
         var seen = Set<String>()
