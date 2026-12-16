@@ -1,0 +1,29 @@
+name: Empirical touchscreen research
+on:
+  push:
+    branches: [work/35-empirical-touch]
+  pull_request:
+    branches: [dev]
+    paths:
+      - tools/empirical-touch/**
+      - docs/empirical-touch.md
+      - .github/workflows/empirical-touch.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  spatial-evaluation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m unittest discover -s tools/empirical-touch -p test_analyze.py
+      - run: python tools/empirical-touch/analyze.py --download --input tsi-input --output touch-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: empirical-touch-report
+          path: |
+            touch-report.json
+            tsi-input/LICENSE
+            docs/empirical-touch.md
+          if-no-files-found: error
