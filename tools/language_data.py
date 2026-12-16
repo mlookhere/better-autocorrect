@@ -39,6 +39,18 @@ def fields(line):
         result[key] = value
     return result
 
+AOSP_FIELDS = {"word", "f", "flags", "originalFreq", "not_a_word", "possibly_offensive", "blacklist"}
+
+def aosp_eligible(value, attrs):
+    # Only known benign metadata is accepted; nonempty compact flags stay quarantined.
+    original = attrs.get("originalFreq")
+    return (token(value) and attrs["f"] != "whitelist" and int(attrs["f"]) > 0
+            and set(attrs) <= AOSP_FIELDS
+            and attrs.get("flags", "") == ""
+            and (original is None or (original.isascii() and original.isdecimal()))
+            and all(attrs.get(flag, "false") == "false" for flag in
+                    ("not_a_word", "possibly_offensive", "blacklist")))
+
 def parse_aosp(lines):
     parent = None
     for line in lines:
@@ -63,10 +75,7 @@ def parse_aosp(lines):
         if kind == "word":
             parent = value
             # Unknown flags remain visible, never silently become trusted vocabulary.
-            record["eligible"] = (token(value) and int(score) > 0 and
-                                  set(attrs) <= {"word", "f", "not_a_word", "possibly_offensive", "blacklist"} and
-                                  all(attrs.get(flag, "false") == "false" for flag in
-                                      ("not_a_word", "possibly_offensive", "blacklist")))
+            record["eligible"] = aosp_eligible(value, attrs)
         else:
             if parent is None:
                 raise ValueError("child record before parent")
@@ -137,12 +146,17 @@ def acquire(source, output):
         raise ValueError(f"{name}: empty notice")
     (output / f"{name}.notice.txt").write_bytes(notice)
     counts = Counter()
+    attribute_keys = Counter()
+    flag_values = Counter()
     keys, eligible = set(), set()
     with (output / f"{name}.jsonl").open("w", encoding="utf-8", newline="\n") as handle:
         for record in records(raw, source["format"]):
             counts[record["kind"]] += 1
             if record["kind"] == "word":
                 keys.add(record["key"])
+                if source["format"] == "aosp":
+                    attribute_keys.update(record["attributes"].keys())
+                    flag_values[record["attributes"].get("flags", "<absent>")] += 1
             if record["eligible"]:
                 eligible.add(record["key"])
             handle.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
@@ -151,7 +165,8 @@ def acquire(source, output):
     return {"id":name, "sha256":hashlib.sha256(raw).hexdigest(),
             "git_blob":source["blob"], "notice_sha256":hashlib.sha256(notice).hexdigest(),
             "counts":dict(counts), "unique_word_keys":len(keys),
-            "candidate_eligible_keys":len(eligible), "source":source}, keys, eligible
+            "candidate_eligible_keys":len(eligible), "attribute_keys":dict(attribute_keys),
+            "flag_values":dict(flag_values), "source":source}, keys, eligible
 
 def main():
     parser = argparse.ArgumentParser()
@@ -167,6 +182,8 @@ def main():
             reports.append(report)
             union.update(keys)
             trusted.update(eligible)
+            if source["format"] == "aosp" and len(eligible) < 10_000:
+                errors.append({"id":source["id"], "error":"candidate coverage below research smoke floor (10000)"})
         except (OSError, ValueError, EOFError) as exc:
             errors.append({"id":source["id"], "error":str(exc)})
     report = {"schema":1, "research_only":True, "sources":reports,
