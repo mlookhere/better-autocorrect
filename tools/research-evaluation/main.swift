@@ -19,6 +19,9 @@ struct Evaluation: Codable {
     let baseline: [BenchmarkReport]
     let ranked: [BenchmarkReport]
     let diagnostics: [Diagnostics]
+    let protectedVocabularyCount: Int
+    let protectedRanked: [BenchmarkReport]
+    let protectedDiagnostics: [Diagnostics]
 }
 
 enum EvaluationError: Error { case arguments }
@@ -28,7 +31,7 @@ func milliseconds(_ duration: Duration) -> Double {
     return Double(parts.seconds) * 1_000 + Double(parts.attoseconds) / 1e15
 }
 
-guard CommandLine.arguments.count == 3 else { throw EvaluationError.arguments }
+guard CommandLine.arguments.count == 7 else { throw EvaluationError.arguments }
 let lexicalURL = URL(fileURLWithPath: CommandLine.arguments[1])
 let frequencyURL = URL(fileURLWithPath: CommandLine.arguments[2])
 let clock = ContinuousClock()
@@ -40,6 +43,9 @@ let index = try IndexedLexicon(entries: pack.entries.map {
     .init(word: $0.word, frequency: prior.count(for: $0.word))
 })
 let elapsed = milliseconds(started.duration(to: clock.now))
+let protection = try ProtectedVocabulary.load(packs: CommandLine.arguments.dropFirst(3).map {
+    try Data(contentsOf: URL(fileURLWithPath: $0))
+})
 
 // Retrieval and priors use occurrence counts on one source. AOSP ordinal
 // scores are retained in the pack but not interpreted as counts.
@@ -56,7 +62,12 @@ let cases = try BenchmarkCorpus.load()
 let splits: [BenchmarkCase.Split] = [.calibration, .holdout]
 let baseline = EnglishBaseline.engine()
 let reports = splits.map { BenchmarkReport.run(cases, split: $0, decide: decision) }
-let diagnostics = splits.map { split in
+func protectedDecision(_ word: String) -> CorrectionDecision {
+    protection.contains(word) ? .preserve : decision(word)
+}
+
+func diagnose(_ decide: (String) -> CorrectionDecision) -> [Diagnostics] {
+    splits.map { split in
     var result = Diagnostics(split: split)
     for item in cases where item.split == split {
         let typo = item.typed != item.intended
@@ -65,18 +76,23 @@ let diagnostics = splits.map { split in
         if typo && lookup.candidates.contains(where: { $0.entry.word == item.intended }) {
             result.intendedInRetrievedCandidates += 1
         }
-        if case .suggest(let words) = decision(item.typed) {
+        if case .suggest(let words) = decide(item.typed) {
             if typo && words.first == item.intended { result.topOneHits += 1 }
             if !typo { result.cleanSuggestions += 1 }
         }
     }
-    return result
+        return result
+    }
 }
+let diagnostics = diagnose(decision)
 let result = Evaluation(pack: lexicalURL.lastPathComponent, lexicalEntries: index.count,
                         frequencyEntries: prior.observedCount, priorVocabulary: prior.vocabularyCount,
                         loadAndIndexMilliseconds: elapsed,
                         baseline: splits.map { BenchmarkReport.run(cases, split: $0, decide: baseline.decision(for:)) },
-                        ranked: reports, diagnostics: diagnostics)
+                        ranked: reports, diagnostics: diagnostics,
+                        protectedVocabularyCount: protection.count,
+                        protectedRanked: splits.map { BenchmarkReport.run(cases, split: $0, decide: protectedDecision) },
+                        protectedDiagnostics: diagnose(protectedDecision))
 let encoder = JSONEncoder()
 encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
 print(String(decoding: try encoder.encode(result), as: UTF8.self))
