@@ -32,6 +32,8 @@ let trie=try TwoEditLexicon(entries:pack.entries.map { .init(word:$0.word,freque
 let phonetics=try PhoneticLexicon(data:read(5),vocabulary:Set(pack.entries.map(\.word)))
 let fixtures=try JSONDecoder().decode([Fixture].self,from:read(4))
 var results:[String:[String:Counts]]=[:]
+let clock=ContinuousClock()
+var phoneticTimes:[Double]=[]
 for fixture in fixtures {
     let found=trie.lookup(fixture.typed)
     let group=fixture.distance==1 ? "one" : fixture.distance==2 ? "two" : "threePlus"
@@ -57,12 +59,15 @@ for fixture in fixtures {
         let suggestions=scores.filter {$0.score>original}.prefix(2).map(\.word)
         baseline=replace ? .replace(best.word) : suggestions.isEmpty ? .preserve : .suggest(suggestions)
     }
+    let start=clock.now
     let phonetic=phonetics.lookup(fixture.typed)
     let edits=scores.map { PhoneticFallback.Candidate(word:$0.word,score:$0.score) }
     let phoneticScores=phonetic.candidates.compactMap { word -> PhoneticFallback.Candidate? in
         guard let cost=model.cost(typed:fixture.typed,candidate:word) else { return nil }
         return .init(word:word,score:log1p(Double(prior.count(for:word)))-cost)
     }
+    let elapsed=start.duration(to:clock.now).components
+    phoneticTimes.append(Double(elapsed.seconds)*1e6+Double(elapsed.attoseconds)/1e12)
     for mode in Mode.allCases {
         var counts=results[mode.rawValue,default:[:]][group,default:Counts()]
         counts.cases+=1
@@ -85,6 +90,12 @@ for fixture in fixtures {
         results[mode.rawValue,default:[:]][group]=counts
     }
 }
+struct Report: Encodable {
+    let policies:[String:[String:Counts]]
+    let phoneticP95Microseconds:Double
+}
+phoneticTimes.sort()
+let report=Report(policies:results,phoneticP95Microseconds:phoneticTimes[Int(ceil(Double(phoneticTimes.count)*0.95))-1])
 let encoder=JSONEncoder()
 encoder.outputFormatting=[.prettyPrinted,.sortedKeys]
-print(String(decoding:try encoder.encode(results),as:UTF8.self))
+print(String(decoding:try encoder.encode(report),as:UTF8.self))
