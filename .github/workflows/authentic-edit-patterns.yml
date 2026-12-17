@@ -1,0 +1,29 @@
+name: Authentic spelling error research
+on:
+  push:
+    branches: [work/43-authentic-edit-patterns]
+  pull_request:
+    branches: [dev]
+    paths:
+      - tools/authentic-edit-patterns/**
+      - docs/authentic-edit-patterns.md
+      - .github/workflows/authentic-edit-patterns.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  edit-patterns:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m unittest discover -s tools/authentic-edit-patterns -p test_analyze.py
+      - run: python tools/authentic-edit-patterns/analyze.py --input toefl-input --output edit-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: authentic-edit-patterns-cc-by-sa
+          path: |
+            edit-report.json
+            toefl-input/LICENSE.md
+            docs/authentic-edit-patterns.md
+          if-no-files-found: error
