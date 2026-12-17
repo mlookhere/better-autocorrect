@@ -1,0 +1,59 @@
+name: Real phonetic retrieval evaluation
+on:
+  push:
+    branches: [work/47-phonetic-retrieval]
+  pull_request:
+    branches: [dev]
+    paths:
+      - Sources/AutocorrectCore/PhoneticLexicon.swift
+      - Tests/AutocorrectCoreTests/PhoneticLexiconTests.swift
+      - tools/phonetic-evaluation/**
+      - docs/phonetic-retrieval.md
+      - .github/workflows/phonetic-evaluation.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  phonetic-evaluation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: b0b39242b90af2adcc3b4574d7daefa5f6823ffe
+          path: packs
+      - uses: actions/checkout@v4
+        with:
+          ref: 6c4a1734272b4f85a3f56809dd01fb9ca4847986
+          path: trie
+      - uses: actions/checkout@v4
+        with:
+          ref: f0dedb16ea6cf0e278582b524087008e26bb8c08
+          path: ets
+      - uses: actions/checkout@v4
+        with:
+          ref: 1058956bc0167f6efe80d1455245fdaa7cfd7c2e
+          path: learned
+      - run: swift test
+      - run: python tools/language_data.py --output research-inputs
+      - run: python packs/tools/build_research_packs.py --acquisition research-inputs --manifest data/sources.json --output research-packs
+      - run: |
+          python ets/tools/authentic-edit-patterns/analyze.py --input toefl-input --output edit-report.json
+          cp ets/tools/authentic-edit-patterns/analyze.py learned/tools/learned-edit-costs/
+          python learned/tools/learned-edit-costs/holdout.py toefl-input/Annotations.tsv holdout.json
+      - run: |
+          swiftc -O Sources/AutocorrectCore/KeyboardErrorCost.swift Sources/AutocorrectCore/PhoneticLexicon.swift packs/Sources/AutocorrectCore/ResearchLanguagePack.swift trie/Sources/AutocorrectCore/TwoEditLexicon.swift tools/phonetic-evaluation/main.swift -o /tmp/phonetic-evaluation
+          for pack in aosp-en aosp-en-us; do
+            /usr/bin/time -v /tmp/phonetic-evaluation "research-packs/$pack.tsv" research-packs/cmudict.jsonl holdout.json > "$pack-phonetic-report.json"
+            cat "$pack-phonetic-report.json"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phonetic-retrieval-report
+          path: |
+            *-phonetic-report.json
+            research-inputs/cmudict.notice.txt
+            toefl-input/LICENSE.md
+            docs/phonetic-retrieval.md
+          if-no-files-found: error
