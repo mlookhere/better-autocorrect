@@ -13,9 +13,9 @@ Control issue #6. This file describes durable priorities, not a claim that every
 |---|---|---|---|
 | M1 | Swift core, explicit typo map and intent protection | Exact-head core tests pass | Merged PR #3 |
 | M1a | QWERTY weighted error cost | Cost tests and CI pass | Merged PR #5 |
-| M2 | Native extension, practice app, safe text edits and undo | Core + simulator build; device smoke separately | Issue #2 active |
-| M3 | Evaluation harness and corpus governance | Versioned synthetic/clean/typo fixtures, disjoint train/calibration/test, metrics output and reproducible seeds | Next |
-| M4 | Licensed frequency lexicon and candidate index | Provenance/license manifest, bounded top-K retrieval; measure memory and p95; original always present | Planned |
+| M2 | Native extension, practice app, safe text edits and undo | Core + simulator build; device smoke separately | Merged PR #7; device validation #9 pending |
+| M3 | Evaluation harness and corpus governance | Versioned synthetic/clean/typo fixtures, disjoint train/calibration/test, metrics output and reproducible seeds | Merged PR #10; bootstrap fixture only |
+| M4 | Licensed frequency lexicon and candidate index | Provenance/license manifest, bounded top-K retrieval; measure memory and p95; original always present | Issue #11 / PR #12 acquisition research active |
 | M5 | Probabilistic ranker | Weighted error cost + frequency + calibrated margin; protect clean words; held-out precision/recall gains | Planned |
 | M6 | Context and segmentation | Compact n-grams, contractions, split/merge, real-word suggestions; test ambiguity and multilingual code-switch abstention | Planned |
 | M7 | Android-style interaction and touch | Layout parity, shift/caps, long press/repeat delete, cursor, return traits, touch likelihood, accessible keyboard, device tests | Planned |
