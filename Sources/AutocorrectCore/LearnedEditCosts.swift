@@ -89,7 +89,7 @@ public struct LearnedEditCosts: Sendable {
             for j in y.indices {
                 var best=min(d[i*width+j+1]+deletions[x[i]],d[(i+1)*width+j]+insertions[y[j]],
                              d[i*width+j]+substitutions[x[i]*26+y[j]])
-                if i>0,j>0,x[i-1]==y[j],x[i]==y[j-1],x[i]!=x[i-1] {
+                if i > 0, j > 0, x[i-1] == y[j], x[i] == y[j-1], x[i] != x[i-1] {
                     best=min(best,d[(i-1)*width+j-1]+transpositions[x[i-1]*26+x[i]])
                 }
                 d[(i+1)*width+j+1]=best
