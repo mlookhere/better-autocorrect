@@ -1,0 +1,67 @@
+name: Phonetic fallback ranking evaluation
+on:
+  push:
+    branches: [work/49-phonetic-ranking]
+  pull_request:
+    branches: [dev]
+    paths:
+      - Sources/AutocorrectCore/PhoneticFallback.swift
+      - Tests/AutocorrectCoreTests/PhoneticFallbackTests.swift
+      - tools/phonetic-ranking/**
+      - docs/phonetic-ranking.md
+      - .github/workflows/phonetic-ranking.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  phonetic-ranking:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: b0b39242b90af2adcc3b4574d7daefa5f6823ffe
+          path: packs
+      - uses: actions/checkout@v4
+        with:
+          ref: 6c4a1734272b4f85a3f56809dd01fb9ca4847986
+          path: trie
+      - uses: actions/checkout@v4
+        with:
+          ref: f0dedb16ea6cf0e278582b524087008e26bb8c08
+          path: ets
+      - uses: actions/checkout@v4
+        with:
+          ref: 1058956bc0167f6efe80d1455245fdaa7cfd7c2e
+          path: learned
+      - uses: actions/checkout@v4
+        with:
+          ref: 0590e8adeafef74642315794cedca1d7027b7999
+          path: phonetics
+      - uses: actions/checkout@v4
+        with:
+          ref: 9517c19df093800c51b9c1bc6493ed734d5847f6
+          path: frequency
+      - run: swift test
+      - run: python tools/language_data.py --output research-inputs
+      - run: python packs/tools/build_research_packs.py --acquisition research-inputs --manifest data/sources.json --output research-packs
+      - run: |
+          python ets/tools/authentic-edit-patterns/analyze.py --input toefl-input --output edit-report.json
+          cp ets/tools/authentic-edit-patterns/analyze.py learned/tools/learned-edit-costs/
+          python learned/tools/learned-edit-costs/holdout.py toefl-input/Annotations.tsv holdout.json
+      - run: |
+          swiftc -O Sources/AutocorrectCore/KeyboardErrorCost.swift Sources/AutocorrectCore/CorrectionEngine.swift Sources/AutocorrectCore/PhoneticFallback.swift phonetics/Sources/AutocorrectCore/PhoneticLexicon.swift learned/Sources/AutocorrectCore/LearnedEditCosts.swift frequency/Sources/AutocorrectCore/FrequencyPrior.swift packs/Sources/AutocorrectCore/ResearchLanguagePack.swift trie/Sources/AutocorrectCore/TwoEditLexicon.swift tools/phonetic-ranking/main.swift -o /tmp/phonetic-ranking
+          for pack in aosp-en aosp-en-us; do
+            /usr/bin/time -v /tmp/phonetic-ranking "research-packs/$pack.tsv" research-packs/symspell-unigram.jsonl edit-report.json holdout.json research-packs/cmudict.jsonl > "$pack-phonetic-ranking-report.json"
+            cat "$pack-phonetic-ranking-report.json"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phonetic-ranking-report
+          path: |
+            *-phonetic-ranking-report.json
+            research-inputs/cmudict.notice.txt
+            toefl-input/LICENSE.md
+            docs/phonetic-ranking.md
+          if-no-files-found: error
