@@ -1,0 +1,49 @@
+name: Real contraction attestation evaluation
+on:
+  push:
+    branches: [work/51-contractions]
+  pull_request:
+    branches: [dev]
+    paths:
+      - Sources/AutocorrectCore/ContractionRules.swift
+      - Tests/AutocorrectCoreTests/ContractionRulesTests.swift
+      - tools/contraction-evaluation/**
+      - docs/contractions.md
+      - .github/workflows/contraction-evaluation.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contractions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: b0b39242b90af2adcc3b4574d7daefa5f6823ffe
+          path: packs
+      - uses: actions/checkout@v4
+        with:
+          ref: 11dd72a752d92c82446625b96ddb836e2449af13
+          path: domain
+      - run: swift test
+      - run: python tools/language_data.py --output research-inputs
+      - run: python packs/tools/build_research_packs.py --acquisition research-inputs --manifest data/sources.json --output research-packs
+      - run: |
+          swiftc -O Sources/AutocorrectCore/CorrectionEngine.swift Sources/AutocorrectCore/ContractionRules.swift tools/contraction-evaluation/main.swift -o /tmp/contractions
+          /tmp/contractions --targets > reviewed.json
+          for pack in aosp-en aosp-en-us; do
+            python tools/contraction-evaluation/prepare.py --packs research-packs --lexical "research-packs/$pack.tsv" --domain domain/tools/hybrid-ranking/domain-words.txt --fixtures tools/contraction-evaluation/fixtures.json --reviewed reviewed.json --output snapshot.json
+            /tmp/contractions snapshot.json > "$pack-contraction-report.json"
+            cat "$pack-contraction-report.json"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: contraction-attestation-report
+          path: |
+            *-contraction-report.json
+            research-inputs/cmudict.notice.txt
+            research-inputs/scowl-*.notice.txt
+            docs/contractions.md
+          if-no-files-found: error
