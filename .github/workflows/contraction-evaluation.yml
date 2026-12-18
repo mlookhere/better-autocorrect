@@ -37,6 +37,10 @@ jobs:
             python tools/contraction-evaluation/prepare.py --packs research-packs --lexical "research-packs/$pack.tsv" --domain domain/tools/hybrid-ranking/domain-words.txt --fixtures tools/contraction-evaluation/fixtures.json --reviewed reviewed.json --output snapshot.json
             /tmp/contractions snapshot.json > "$pack-contraction-report.json"
             cat "$pack-contraction-report.json"
+            python tools/contraction-evaluation/prepare.py --packs research-packs --lexical "research-packs/$pack.tsv" --domain domain/tools/hybrid-ranking/domain-words.txt --fixtures tools/contraction-evaluation/context-fixtures.json --reviewed reviewed.json --output context-snapshot.json
+            /tmp/contractions context-snapshot.json > "$pack-context-baseline-contraction-report.json"
+            /tmp/contractions context-snapshot.json --context > "$pack-context-gated-contraction-report.json"
+            cat "$pack-context-baseline-contraction-report.json" "$pack-context-gated-contraction-report.json"
           done
       - uses: actions/upload-artifact@v4
         with:
