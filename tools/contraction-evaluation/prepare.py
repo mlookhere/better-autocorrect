@@ -42,7 +42,24 @@ def prepare(packs, lexical, domain, fixtures, reviewed):
             # Exact lowercase spelling forms protect originals, not case-folded names.
             if key == surface and key in wanted:
                 protected.add(key)
-    return {"attested":sorted(attested),"known":sorted(known),"protected":sorted(protected),"fixtures":fixtures}
+    # Extract only exact lowercase pairs for reviewed forms and their targets.
+    # No fabricated counts, no backoff from a different preceding word.
+    pairs = set()
+    by_original = {target.replace("'", ""): target for target in reviewed}
+    for fixture in fixtures:
+        previous = fixture.get("previous")
+        original = fixture["typed"].lower()
+        if isinstance(previous, str) and re.fullmatch(r"[a-z]{1,32}", previous) and original in by_original:
+            pairs.update((previous + " " + original, previous + " " + by_original[original]))
+    counts = {}
+    if pairs:
+        for key, surface, count in auxiliary(packs/"symspell-bigram.jsonl", "context", "symspell-bigram"):
+            if key == surface and key in pairs:
+                if type(count) is not int or not 0 <= count <= 2**64-1 or key in counts:
+                    raise ValueError("invalid or duplicate context count")
+                counts[key] = count
+    return {"attested":sorted(attested),"known":sorted(known),"protected":sorted(protected),"fixtures":fixtures,
+            "contextCounts":counts,"requestedContextPairs":len(pairs)}
 
 def main():
     p = argparse.ArgumentParser()
