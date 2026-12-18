@@ -64,13 +64,32 @@ public struct TrackedWord: Equatable, Sendable {
         return Self(token: token, snapshot: after)
     }
 
+    /// Period/colon are intentionally deferred: they can begin a domain or URL.
+    public static func isCommitSeparator(_ value: String) -> Bool {
+        [" ", ",", "!", "?"].contains(value)
+    }
+
+    private func permitsReplacement(_ candidate: String) -> Bool {
+        let bytes = Array(candidate.utf8)
+        func isLetter(_ byte: UInt8) -> Bool {
+            (65...90).contains(byte) || (97...122).contains(byte)
+        }
+        if (1...32).contains(bytes.count), bytes.allSatisfy(isLetter) { return true }
+        // Apostrophe restoration only: exactly one internal ASCII apostrophe,
+        // identical original letters (apart from capitalization).
+        guard bytes.count == token.utf8.count + 1, bytes.count <= 33,
+              let first = bytes.first, let last = bytes.last,
+              isLetter(first), isLetter(last), bytes.filter({ $0 == 39 }).count == 1,
+              bytes.allSatisfy({ isLetter($0) || $0 == 39 }) else { return false }
+        return String(decoding: bytes.filter { $0 != 39 }, as: UTF8.self).lowercased() == token.lowercased()
+    }
+
     public func replacement(with candidate: String, separator: String,
                             at current: DocumentSnapshot) -> TextEdit? {
         guard current == snapshot, current.atKnownWordEnd,
               current.before?.hasSuffix(token) == true,
-              candidate != token, (1...32).contains(candidate.utf8.count),
-              candidate.utf8.allSatisfy({ (65...90).contains($0) || (97...122).contains($0) }),
-              separator == " " else { return nil }
+              candidate != token, permitsReplacement(candidate),
+              Self.isCommitSeparator(separator) else { return nil }
         return TextEdit(deleteCount: token.count, insert: candidate + separator)
     }
 }
@@ -81,13 +100,14 @@ public struct CorrectionReceipt: Sendable {
     private let snapshot: DocumentSnapshot
 
     public init?(word: TrackedWord, edit: TextEdit, after: DocumentSnapshot) {
-        guard let candidate = edit.insert.split(separator: " ").first.map(String.init),
-              word.replacement(with: candidate, separator: " ", at: word.snapshot) == edit,
+        guard let last = edit.insert.last,
+              TrackedWord.isCommitSeparator(String(last)),
+              word.replacement(with: String(edit.insert.dropLast()), separator: String(last), at: word.snapshot) == edit,
               after.id == word.snapshot.id, after.after == word.snapshot.after,
               !after.hasSelection, let prior = word.snapshot.before,
               after.before == String(prior.dropLast(word.token.count)) + edit.insert
         else { return nil }
-        original = word.token + " "
+        original = word.token + String(last)
         inserted = edit.insert
         snapshot = after
     }

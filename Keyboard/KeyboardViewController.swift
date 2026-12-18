@@ -136,7 +136,10 @@ final class KeyboardViewController: UIInputViewController {
         for (index, letters) in layout.enumerated() {
             var buttons = letters.map { character -> UIButton in
                 let value = shifted && !symbols ? String(character).uppercased() : String(character)
-                return key(value) { [weak self] in self?.insert(value) }
+                return key(value) { [weak self] in
+                    if TrackedWord.isCommitSeparator(value) { self?.commitBoundary(value) }
+                    else { self?.insert(value) }
+                }
             }
             if index == 2 {
                 if !symbols {
@@ -155,7 +158,7 @@ final class KeyboardViewController: UIInputViewController {
             guard let self else { return }
             symbols.toggle()
             shifted = false
-            word = nil
+            if word?.snapshot != snapshot() { word = nil }
             receipt = nil
             buildRows()
             refreshSuggestions()
@@ -167,7 +170,7 @@ final class KeyboardViewController: UIInputViewController {
             globe.addTarget(self, action: #selector(handleInputModeList(from:with:)), for: .allTouchEvents)
             bottom.append(globe)
         }
-        bottom.append(key("space", label: "Space") { [weak self] in self?.commitSpace() })
+        bottom.append(key("space", label: "Space") { [weak self] in self?.commitBoundary(" ") })
         bottom.append(key("return", label: "Return") { [weak self] in self?.insert("\n") })
         row(bottom)
     }
@@ -197,16 +200,16 @@ final class KeyboardViewController: UIInputViewController {
         refreshSuggestions()
     }
 
-    private func commitSpace() {
+    private func commitBoundary(_ separator: String) {
         if allowsCorrection, let word, case .replace(let candidate) = engine.decision(for: word.token),
-           apply(candidate) { return }
-        insert(" ")
+           apply(candidate, separator: separator) { return }
+        insert(separator)
     }
 
     @discardableResult
-    private func apply(_ candidate: String) -> Bool {
+    private func apply(_ candidate: String, separator: String = " ") -> Bool {
         guard allowsCorrection, let word,
-              let edit = word.replacement(with: candidate, separator: " ", at: snapshot())
+              let edit = word.replacement(with: candidate, separator: separator, at: snapshot())
         else { return false }
         self.word = nil
         receipt = nil
