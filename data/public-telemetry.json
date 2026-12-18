@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "policy": "Research only. No private messages, biometric data, raw text or identifiers in exported reports. Production redistribution not approved.",
+  "sources": [
+    {
+      "id": "masc-text",
+      "url": "https://github.com/nancyide/anc-website/releases/download/datasets-2026-09-25/masc_500k_texts.zip",
+      "size": 1351682,
+      "sha256": "0c3f1fd3314ee5ec09830d6f6b217c19a6899d1cabd22c42264578c3348b2d01",
+      "terms": "https://anc.org/data/masc/corpus/",
+      "status": "pinned-research"
+    },
+    {
+      "id": "oanc-full",
+      "url": "https://github.com/nancyide/anc-website/releases/download/datasets-2026-09-25/OANC_GrAF.zip",
+      "size": 655230430,
+      "sha256": "5a26559a1becba41a527cb674fff4fb9c4fb70b276f60422c4f07a0ef23fd867",
+      "terms": "https://anc.org/data/oanc/",
+      "status": "pinned-not-downloaded; MASC overlaps"
+    },
+    {
+      "id": "how-we-type-mobile-log",
+      "url": "https://userinterfaces.aalto.fi/how-we-type-mobile/resources/How_we_type_mobile_dataset_typing_log.zip",
+      "terms": "https://userinterfaces.aalto.fi/how-we-type-mobile/",
+      "status": "first-snapshot-inventory-only; verify exact terms and pin observed hash before modeling"
+    },
+    {
+      "id": "aalto-ite",
+      "url": "https://zenodo.org/api/records/12528163",
+      "doi": "10.5281/zenodo.12528163",
+      "status": "metadata-only; large archive and rights review outstanding"
+    },
+    {
+      "id": "typing37k",
+      "url": "https://userinterfaces.aalto.fi/typing37k/",
+      "status": "overlapping ITE cohort; not independent"
+    },
+    {
+      "id": "typing37k-clean",
+      "url": "https://huggingface.co/datasets/MostLime/typing37k-clean",
+      "status": "derived benchmark; licensing and model-assisted relabeling review; not independent"
+    },
+    {
+      "id": "github-typo",
+      "url": "https://github.com/mhagiwara/github-typo-corpus",
+      "status": "repository-specific rights; no bulk ingestion yet"
+    },
+    {
+      "id": "tatoeba",
+      "url": "https://tatoeba.org/en/downloads",
+      "status": "sentence-level attribution/license review and immutable snapshot needed"
+    },
+    {
+      "id": "google-tsi",
+      "url": "https://github.com/google-research-datasets/tap-typing-with-touch-sensing-images",
+      "status": "already acquired #35"
+    },
+    {
+      "id": "toefl-spell",
+      "url": "https://github.com/EducationalTestingService/TOEFL-Spell",
+      "status": "already acquired #43, CC BY-SA research-only"
+    }
+  ]
+}
