@@ -39,9 +39,11 @@ def archive_members(z):
     files=[m for m in z.infolist() if not m.is_dir()]
     if len(files)>250_000 or len({m.filename for m in files})!=len(files):
         raise ValueError("archive inventory exceeds bound or duplicate entries")
-    if any(m.flag_bits&1 or m.file_size>32*GIB for m in files):
-        raise ValueError("encrypted or oversized archive entry")
     return files
+
+def validate_member(member,limit):
+    if member.flag_bits&1 or not 0<=member.file_size<=limit:
+        raise ValueError("encrypted or oversized selected archive entry: "+PurePosixPath(member.filename).name)
 
 def single_member(files,name):
     matches=[m for m in files if PurePosixPath(m.filename).name==name]
@@ -49,6 +51,9 @@ def single_member(files,name):
     return matches[0]
 
 def rows(z,member,required):
+    # Only selected labelled tables are opened. The enormous unused raw
+    # keystroke members remain compressed and do not count against this cap.
+    validate_member(member,limit=2*GIB)
     with z.open(member) as raw,io.TextIOWrapper(raw,encoding="utf-8-sig",newline="") as stream:
         reader=csv.DictReader(stream)
         # Publisher README uses spaces, while select_ite_words.py generates
@@ -123,6 +128,7 @@ def corpus_report(z,out):
         raise ValueError("unexpected text archive inventory")
     counts=Counter(); stats={k:Counter() for k in ("train","holdout")}; seen=set()
     for m in sorted(docs,key=lambda m:m.filename):
+        validate_member(m,limit=16*1024**2)
         text=z.read(m).decode("utf-8-sig")
         digest=hashlib.sha256(" ".join(text.split()).encode()).digest()
         if digest in seen: continue
