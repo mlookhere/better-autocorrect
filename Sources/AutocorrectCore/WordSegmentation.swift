@@ -17,7 +17,7 @@ public enum WordSegmentation {
         "howareyou":"how are you", "seeyou":"see you", "goodmorning":"good morning",
         "goodnight":"good night", "ofcourse":"of course", "atleast":"at least",
         "aswell":"as well", "rightnow":"right now", "nevermind":"never mind",
-        "idontknow":"i dont know", "whatabout":"what about", "canwe":"can we",
+        "whatabout":"what about", "canwe":"can we",
         "wouldyou":"would you", "couldyou":"could you", "inthe":"in the",
         "onthe":"on the", "tothe":"to the", "doyou":"do you",
         "haveyou":"have you", "areyou":"are you", "notyet":"not yet"
