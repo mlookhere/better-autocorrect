@@ -33,6 +33,30 @@ public struct ContractionRules: Sendable {
         attested = attestedTargets.intersection(Self.reviewedTargets)
     }
 
+    /// Frozen research policy. Counts refer to the same preceding word and
+    /// the two competing spellings; missing evidence does not authorize edits.
+    public struct ContextEvidence: Sendable {
+        public let originalCount: UInt64
+        public let targetCount: UInt64
+        public init(originalCount: UInt64, targetCount: UInt64) {
+            self.originalCount = originalCount
+            self.targetCount = targetCount
+        }
+    }
+
+    public func contextualDecision(for token: String, evidence: ContextEvidence?,
+                                   originalIsKnown: Bool = false,
+                                   originalIsProtected: Bool = false) -> CorrectionDecision {
+        let base = decision(for: token, originalIsKnown: originalIsKnown,
+                            originalIsProtected: originalIsProtected)
+        guard case .replace(let target) = base else { return base }
+        // Conservative hypothesis; not calibrated to human contraction errors.
+        guard let evidence, evidence.targetCount >= 100_000,
+              Double(evidence.targetCount) / (Double(evidence.originalCount) + 1) >= 100
+        else { return .suggest([target]) }
+        return base
+    }
+
     public func decision(for token: String, originalIsKnown: Bool = false,
                          originalIsProtected: Bool = false) -> CorrectionDecision {
         guard !originalIsKnown, !originalIsProtected,
