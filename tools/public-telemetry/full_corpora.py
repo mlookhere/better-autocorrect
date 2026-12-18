@@ -8,6 +8,7 @@ import json
 from pathlib import Path, PurePosixPath
 import re
 import shutil
+import struct
 from urllib.request import Request, urlopen
 from zipfile import ZipFile
 from acquire import segments, CONTRACTIONS, PREVIOUS
@@ -139,7 +140,19 @@ def corpus_report(z,out):
     with pack.open("w",encoding="utf-8",newline="\n") as f:
         f.write("# better-autocorrect-context-v1 research-only oanc\n")
         for (a,b),n in sorted(selected.items()): f.write(f"{a}\t{b}\t{n}\n")
-    return {"splits":stats,"distinct_training_pairs":len(counts),"pack_pairs":len(selected),
+    binary=out/"oanc-context.bin"
+    with binary.open("wb") as f:
+        f.write(b"BACTX001")
+        f.write(struct.pack("<I",len(selected)))
+        for (a,b),n in sorted(selected.items()):
+            key=(a+" "+b).encode("ascii")
+            if not 3<=len(key)<=65 or not 1<=n<=0xffffffff:
+                raise ValueError("invalid binary context row")
+            f.write(bytes([len(key)]))
+            f.write(key)
+            f.write(struct.pack("<I",n))
+    return {"binary_bytes":binary.stat().st_size,"binary_sha256":hashlib.sha256(binary.read_bytes()).hexdigest(),
+            "splits":stats,"distinct_training_pairs":len(counts),"pack_pairs":len(selected),
             "reviewed_context_pairs":sum(p in selected for p in reviewed),
             "pack_bytes":pack.stat().st_size,"pack_sha256":hashlib.sha256(pack.read_bytes()).hexdigest(),
             "attribution":ATTRIBUTION["oanc"],"limitations":"Document-content split; MASC overlaps; no independent typing intent. Counts source-specific, not comparable to Google Books raw counts."}
