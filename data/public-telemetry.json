@@ -22,13 +22,33 @@
       "id": "how-we-type-mobile-log",
       "url": "https://userinterfaces.aalto.fi/how-we-type-mobile/resources/How_we_type_mobile_dataset_typing_log.zip",
       "terms": "https://userinterfaces.aalto.fi/how-we-type-mobile/",
-      "status": "first-snapshot-inventory-only; verify exact terms and pin observed hash before modeling"
+      "status": "observed snapshot pinned; archive inventory only; exact terms/schema review outstanding",
+      "size": 653360,
+      "sha256": "93ecf6e4223bd424830e99a9a47583424624ba2db8c715da564e601183ca3311"
     },
     {
       "id": "aalto-ite",
       "url": "https://zenodo.org/api/records/12528163",
       "doi": "10.5281/zenodo.12528163",
-      "status": "metadata-only; large archive and rights review outstanding"
+      "status": "metadata confirmed; acquire smaller vocabulary and documentation; full keystroke archive not downloaded",
+      "license": "CC BY 4.0 (publisher record metadata)",
+      "files": [
+        {
+          "name": "ite_typing_dataset.zip",
+          "size": 7309673578,
+          "md5": "6bc033900d25a39801a22952c74f8027"
+        },
+        {
+          "name": "vocab_files.zip",
+          "size": 19306331,
+          "md5": "a2a943408d04dff9f0e0b701e576f608"
+        },
+        {
+          "name": "README-datasets.md",
+          "size": 19335,
+          "md5": "b995a0fd1f54eff45eae9b974f58f79f"
+        }
+      ]
     },
     {
       "id": "typing37k",
