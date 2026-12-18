@@ -1,0 +1,26 @@
+name: Language data research
+on:
+  push:
+    branches: ['work/11-language-data']
+  pull_request:
+    branches: [dev]
+    paths: ['data/**', 'tools/language_data.py', 'tools/test_language_data.py', '.github/workflows/language-data.yml', 'docs/language-data.md']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m unittest discover -s tools -p test_language_data.py
+      - run: python tools/language_data.py --output language-data-output
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: language-data-audit
+          path: |
+            language-data-output/report.json
+            language-data-output/*.notice.txt
+          if-no-files-found: warn
