@@ -34,7 +34,9 @@ struct WordSegmentationTests {
         let word = String(repeating:"a",count:32)
         let result = assess(word,words:["a","aa"],counts:["a a":100])
         #expect(result.examined == 496)
-        #expect(result.candidates.allSatisfy { $0.text.replacingSpaces == word })
+        let actual = assess("howareyou")
+        #expect(!actual.candidates.isEmpty)
+        #expect(actual.candidates.allSatisfy { $0.text.replacingSpaces == "howareyou" })
         #expect(assess(word+"a").examined == 0)
     }
 }
