@@ -9,7 +9,7 @@ import re
 from urllib.request import Request, urlopen
 from zipfile import ZipFile
 
-TOKEN = re.compile(r"(?<![\w'])\b[a-z]+(?:'[a-z]+)?\b(?![\w'])", re.ASCII)
+TOKEN = re.compile(r"(?<![\w'])\b[a-z]+(?:'[a-z]+)?\b(?![\w'])")
 BOUNDARY = re.compile(r"[.!?;:\r\n]+")
 MAX_MEMBER = 16 * 1024 * 1024
 MAX_TOTAL = 128 * 1024 * 1024
