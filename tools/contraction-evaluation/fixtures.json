@@ -1,0 +1,667 @@
+[
+  {
+    "id": 1,
+    "category": "missing",
+    "typed": "dont",
+    "intended": "don't",
+    "protect": false
+  },
+  {
+    "id": 2,
+    "category": "missing",
+    "typed": "doesnt",
+    "intended": "doesn't",
+    "protect": false
+  },
+  {
+    "id": 3,
+    "category": "missing",
+    "typed": "didnt",
+    "intended": "didn't",
+    "protect": false
+  },
+  {
+    "id": 4,
+    "category": "missing",
+    "typed": "couldnt",
+    "intended": "couldn't",
+    "protect": false
+  },
+  {
+    "id": 5,
+    "category": "missing",
+    "typed": "shouldnt",
+    "intended": "shouldn't",
+    "protect": false
+  },
+  {
+    "id": 6,
+    "category": "missing",
+    "typed": "wouldnt",
+    "intended": "wouldn't",
+    "protect": false
+  },
+  {
+    "id": 7,
+    "category": "missing",
+    "typed": "isnt",
+    "intended": "isn't",
+    "protect": false
+  },
+  {
+    "id": 8,
+    "category": "missing",
+    "typed": "arent",
+    "intended": "aren't",
+    "protect": false
+  },
+  {
+    "id": 9,
+    "category": "missing",
+    "typed": "wasnt",
+    "intended": "wasn't",
+    "protect": false
+  },
+  {
+    "id": 10,
+    "category": "missing",
+    "typed": "werent",
+    "intended": "weren't",
+    "protect": false
+  },
+  {
+    "id": 11,
+    "category": "missing",
+    "typed": "havent",
+    "intended": "haven't",
+    "protect": false
+  },
+  {
+    "id": 12,
+    "category": "missing",
+    "typed": "hasnt",
+    "intended": "hasn't",
+    "protect": false
+  },
+  {
+    "id": 13,
+    "category": "missing",
+    "typed": "hadnt",
+    "intended": "hadn't",
+    "protect": false
+  },
+  {
+    "id": 14,
+    "category": "missing",
+    "typed": "mustnt",
+    "intended": "mustn't",
+    "protect": false
+  },
+  {
+    "id": 15,
+    "category": "missing",
+    "typed": "neednt",
+    "intended": "needn't",
+    "protect": false
+  },
+  {
+    "id": 16,
+    "category": "missing",
+    "typed": "mightnt",
+    "intended": "mightn't",
+    "protect": false
+  },
+  {
+    "id": 17,
+    "category": "missing",
+    "typed": "youre",
+    "intended": "you're",
+    "protect": false
+  },
+  {
+    "id": 18,
+    "category": "missing",
+    "typed": "theyre",
+    "intended": "they're",
+    "protect": false
+  },
+  {
+    "id": 19,
+    "category": "missing",
+    "typed": "youve",
+    "intended": "you've",
+    "protect": false
+  },
+  {
+    "id": 20,
+    "category": "missing",
+    "typed": "theyve",
+    "intended": "they've",
+    "protect": false
+  },
+  {
+    "id": 21,
+    "category": "missing",
+    "typed": "weve",
+    "intended": "we've",
+    "protect": false
+  },
+  {
+    "id": 22,
+    "category": "missing",
+    "typed": "youll",
+    "intended": "you'll",
+    "protect": false
+  },
+  {
+    "id": 23,
+    "category": "missing",
+    "typed": "theyll",
+    "intended": "they'll",
+    "protect": false
+  },
+  {
+    "id": 24,
+    "category": "missing",
+    "typed": "itll",
+    "intended": "it'll",
+    "protect": false
+  },
+  {
+    "id": 25,
+    "category": "missing",
+    "typed": "youd",
+    "intended": "you'd",
+    "protect": false
+  },
+  {
+    "id": 26,
+    "category": "missing",
+    "typed": "theyd",
+    "intended": "they'd",
+    "protect": false
+  },
+  {
+    "id": 27,
+    "category": "ambiguous",
+    "typed": "cant",
+    "intended": "can't",
+    "protect": false
+  },
+  {
+    "id": 28,
+    "category": "ambiguous",
+    "typed": "wont",
+    "intended": "won't",
+    "protect": false
+  },
+  {
+    "id": 29,
+    "category": "ambiguous",
+    "typed": "ill",
+    "intended": "I'll",
+    "protect": false
+  },
+  {
+    "id": 30,
+    "category": "ambiguous",
+    "typed": "hell",
+    "intended": "he'll",
+    "protect": false
+  },
+  {
+    "id": 31,
+    "category": "ambiguous",
+    "typed": "well",
+    "intended": "we'll",
+    "protect": false
+  },
+  {
+    "id": 32,
+    "category": "ambiguous",
+    "typed": "were",
+    "intended": "we're",
+    "protect": false
+  },
+  {
+    "id": 33,
+    "category": "ambiguous",
+    "typed": "wed",
+    "intended": "we'd",
+    "protect": false
+  },
+  {
+    "id": 34,
+    "category": "ambiguous",
+    "typed": "shell",
+    "intended": "she'll",
+    "protect": false
+  },
+  {
+    "id": 35,
+    "category": "ambiguous",
+    "typed": "shed",
+    "intended": "she'd",
+    "protect": false
+  },
+  {
+    "id": 36,
+    "category": "ambiguous",
+    "typed": "its",
+    "intended": "it's",
+    "protect": false
+  },
+  {
+    "id": 37,
+    "category": "ambiguous",
+    "typed": "id",
+    "intended": "I'd",
+    "protect": false
+  },
+  {
+    "id": 38,
+    "category": "ambiguous",
+    "typed": "im",
+    "intended": "I'm",
+    "protect": false
+  },
+  {
+    "id": 39,
+    "category": "ambiguous",
+    "typed": "ive",
+    "intended": "I've",
+    "protect": false
+  },
+  {
+    "id": 40,
+    "category": "ambiguous",
+    "typed": "lets",
+    "intended": "let's",
+    "protect": false
+  },
+  {
+    "id": 41,
+    "category": "ambiguous",
+    "typed": "hes",
+    "intended": "he's",
+    "protect": false
+  },
+  {
+    "id": 42,
+    "category": "ambiguous",
+    "typed": "shes",
+    "intended": "she's",
+    "protect": false
+  },
+  {
+    "id": 43,
+    "category": "ambiguous",
+    "typed": "thats",
+    "intended": "that's",
+    "protect": false
+  },
+  {
+    "id": 44,
+    "category": "ambiguous",
+    "typed": "whats",
+    "intended": "what's",
+    "protect": false
+  },
+  {
+    "id": 45,
+    "category": "ambiguous",
+    "typed": "whos",
+    "intended": "who's",
+    "protect": false
+  },
+  {
+    "id": 46,
+    "category": "ambiguous",
+    "typed": "heres",
+    "intended": "here's",
+    "protect": false
+  },
+  {
+    "id": 47,
+    "category": "ambiguous",
+    "typed": "theres",
+    "intended": "there's",
+    "protect": false
+  },
+  {
+    "id": 48,
+    "category": "ambiguous",
+    "typed": "hows",
+    "intended": "how's",
+    "protect": false
+  },
+  {
+    "id": 49,
+    "category": "ambiguous",
+    "typed": "wheres",
+    "intended": "where's",
+    "protect": false
+  },
+  {
+    "id": 50,
+    "category": "ambiguous",
+    "typed": "yall",
+    "intended": "y'all",
+    "protect": false
+  },
+  {
+    "id": 51,
+    "category": "ambiguous",
+    "typed": "oclock",
+    "intended": "o'clock",
+    "protect": false
+  },
+  {
+    "id": 52,
+    "category": "ambiguous",
+    "typed": "maam",
+    "intended": "ma'am",
+    "protect": false
+  },
+  {
+    "id": 53,
+    "category": "ambiguous",
+    "typed": "itd",
+    "intended": "it'd",
+    "protect": false
+  },
+  {
+    "id": 54,
+    "category": "ambiguous",
+    "typed": "whod",
+    "intended": "who'd",
+    "protect": false
+  },
+  {
+    "id": 55,
+    "category": "capitalization",
+    "typed": "Dont",
+    "intended": "Don't",
+    "protect": false
+  },
+  {
+    "id": 56,
+    "category": "capitalization",
+    "typed": "Youre",
+    "intended": "You're",
+    "protect": false
+  },
+  {
+    "id": 57,
+    "category": "capitalization",
+    "typed": "Im",
+    "intended": "I'm",
+    "protect": false
+  },
+  {
+    "id": 58,
+    "category": "homograph",
+    "typed": "cant",
+    "intended": "cant",
+    "protect": false
+  },
+  {
+    "id": 59,
+    "category": "homograph",
+    "typed": "wont",
+    "intended": "wont",
+    "protect": false
+  },
+  {
+    "id": 60,
+    "category": "homograph",
+    "typed": "ill",
+    "intended": "ill",
+    "protect": false
+  },
+  {
+    "id": 61,
+    "category": "homograph",
+    "typed": "hell",
+    "intended": "hell",
+    "protect": false
+  },
+  {
+    "id": 62,
+    "category": "homograph",
+    "typed": "well",
+    "intended": "well",
+    "protect": false
+  },
+  {
+    "id": 63,
+    "category": "homograph",
+    "typed": "were",
+    "intended": "were",
+    "protect": false
+  },
+  {
+    "id": 64,
+    "category": "homograph",
+    "typed": "wed",
+    "intended": "wed",
+    "protect": false
+  },
+  {
+    "id": 65,
+    "category": "homograph",
+    "typed": "shell",
+    "intended": "shell",
+    "protect": false
+  },
+  {
+    "id": 66,
+    "category": "homograph",
+    "typed": "shed",
+    "intended": "shed",
+    "protect": false
+  },
+  {
+    "id": 67,
+    "category": "homograph",
+    "typed": "its",
+    "intended": "its",
+    "protect": false
+  },
+  {
+    "id": 68,
+    "category": "homograph",
+    "typed": "id",
+    "intended": "id",
+    "protect": false
+  },
+  {
+    "id": 69,
+    "category": "homograph",
+    "typed": "lets",
+    "intended": "lets",
+    "protect": false
+  },
+  {
+    "id": 70,
+    "category": "clean",
+    "typed": "don't",
+    "intended": "don't",
+    "protect": false
+  },
+  {
+    "id": 71,
+    "category": "clean",
+    "typed": "don’t",
+    "intended": "don’t",
+    "protect": false
+  },
+  {
+    "id": 72,
+    "category": "clean",
+    "typed": "I'm",
+    "intended": "I'm",
+    "protect": false
+  },
+  {
+    "id": 73,
+    "category": "clean",
+    "typed": "we're",
+    "intended": "we're",
+    "protect": false
+  },
+  {
+    "id": 74,
+    "category": "clean",
+    "typed": "its",
+    "intended": "its",
+    "protect": false
+  },
+  {
+    "id": 75,
+    "category": "clean",
+    "typed": "there",
+    "intended": "there",
+    "protect": false
+  },
+  {
+    "id": 76,
+    "category": "clean",
+    "typed": "hello",
+    "intended": "hello",
+    "protect": false
+  },
+  {
+    "id": 77,
+    "category": "clean",
+    "typed": "DONT",
+    "intended": "DONT",
+    "protect": false
+  },
+  {
+    "id": 78,
+    "category": "clean",
+    "typed": "IM",
+    "intended": "IM",
+    "protect": false
+  },
+  {
+    "id": 79,
+    "category": "clean",
+    "typed": "dOnt",
+    "intended": "dOnt",
+    "protect": false
+  },
+  {
+    "id": 80,
+    "category": "clean",
+    "typed": "dont.com",
+    "intended": "dont.com",
+    "protect": false
+  },
+  {
+    "id": 81,
+    "category": "clean",
+    "typed": "@dont",
+    "intended": "@dont",
+    "protect": false
+  },
+  {
+    "id": 82,
+    "category": "clean",
+    "typed": "#dont",
+    "intended": "#dont",
+    "protect": false
+  },
+  {
+    "id": 83,
+    "category": "clean",
+    "typed": "dont_",
+    "intended": "dont_",
+    "protect": false
+  },
+  {
+    "id": 84,
+    "category": "clean",
+    "typed": "3dont",
+    "intended": "3dont",
+    "protect": false
+  },
+  {
+    "id": 85,
+    "category": "clean",
+    "typed": "你好",
+    "intended": "你好",
+    "protect": false
+  },
+  {
+    "id": 86,
+    "category": "clean",
+    "typed": "lol",
+    "intended": "lol",
+    "protect": false
+  },
+  {
+    "id": 87,
+    "category": "clean",
+    "typed": "async",
+    "intended": "async",
+    "protect": false
+  },
+  {
+    "id": 88,
+    "category": "clean",
+    "typed": "esports",
+    "intended": "esports",
+    "protect": false
+  },
+  {
+    "id": 89,
+    "category": "clean",
+    "typed": "yall",
+    "intended": "yall",
+    "protect": false
+  },
+  {
+    "id": 90,
+    "category": "intentional",
+    "typed": "dont",
+    "intended": "dont",
+    "protect": false
+  },
+  {
+    "id": 91,
+    "category": "intentional",
+    "typed": "arent",
+    "intended": "arent",
+    "protect": false
+  },
+  {
+    "id": 92,
+    "category": "intentional",
+    "typed": "weve",
+    "intended": "weve",
+    "protect": false
+  },
+  {
+    "id": 93,
+    "category": "protected",
+    "typed": "dont",
+    "intended": "dont",
+    "protect": true
+  },
+  {
+    "id": 94,
+    "category": "protected",
+    "typed": "arent",
+    "intended": "arent",
+    "protect": true
+  },
+  {
+    "id": 95,
+    "category": "protected",
+    "typed": "youre",
+    "intended": "youre",
+    "protect": true
+  }
+]
