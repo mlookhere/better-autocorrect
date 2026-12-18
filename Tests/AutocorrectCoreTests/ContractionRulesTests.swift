@@ -28,6 +28,17 @@ struct ContractionRulesTests {
             #expect(rules.decision(for:word) == .preserve)
         }
     }
+    @Test func contextualEvidenceNeverOverridesProtection() {
+        let strong = ContractionRules.ContextEvidence(originalCount: 100, targetCount: 1_000_000)
+        let weak = ContractionRules.ContextEvidence(originalCount: 10_000, targetCount: 100_000)
+        #expect(rules.contextualDecision(for:"dont", evidence:strong) == .replace("don't"))
+        #expect(rules.contextualDecision(for:"dont", evidence:nil) == .suggest(["don't"]))
+        #expect(rules.contextualDecision(for:"dont", evidence:weak) == .suggest(["don't"]))
+        #expect(rules.contextualDecision(for:"dont", evidence:strong, originalIsProtected:true) == .preserve)
+        #expect(rules.contextualDecision(for:"cant", evidence:strong, originalIsKnown:true) == .preserve)
+        #expect(rules.contextualDecision(for:"Dont", evidence:strong) == .suggest(["Don't"]))
+        #expect(rules.contextualDecision(for:"im", evidence:strong) == .suggest(["I'm"]))
+    }
     @Test func attestationIsRequiredAndBounded() {
         let limited = ContractionRules(attestedTargets:["don't","doesn’t","unreviewed"])
         #expect(limited.attestedTargetCount == 1)
