@@ -51,9 +51,16 @@ def single_member(files,name):
 def rows(z,member,required):
     with z.open(member) as raw,io.TextIOWrapper(raw,encoding="utf-8-sig",newline="") as stream:
         reader=csv.DictReader(stream)
-        if not reader.fieldnames or not set(required).issubset(reader.fieldnames):
+        # Publisher README uses spaces, while select_ite_words.py generates
+        # underscore-separated field names. Normalize only header separators.
+        headers=[name.strip().replace(" ","_") for name in (reader.fieldnames or [])]
+        if len(headers)!=len(set(headers)) or not set(required).issubset(headers):
             raise ValueError("unexpected table schema: "+PurePosixPath(member.filename).name)
-        yield from reader
+        reader.fieldnames=headers
+        for row in reader:
+            if None in row or any(row.get(key) is None for key in required):
+                raise ValueError("malformed CSV row")
+            yield row
 
 def normalized(value):
     return (value or "").strip().lower().replace("’","'")
@@ -87,12 +94,12 @@ def ite_report(z):
     for name,column in (("ac_words_en.csv","AC_WORD"),("pred_words_en.csv","PRED_WORD")):
         groups={s:Counter() for s in ("train","holdout")}
         unmatched=0
-        for row in rows(z,single_member(files,name),["TEST_SECTION_ID","TYPED WORD",column,"ORIGINAL WORD"]):
+        for row in rows(z,single_member(files,name),["TEST_SECTION_ID","TYPED_WORD",column,"ORIGINAL_WORD"]):
             split=section_map.get(row["TEST_SECTION_ID"])
             if split is None:
                 unmatched+=1; continue
             c=groups[split]; c["rows"]+=1
-            typed,output,expected=(normalized(row[k]) for k in ("TYPED WORD",column,"ORIGINAL WORD"))
+            typed,output,expected=(normalized(row[k]) for k in ("TYPED_WORD",column,"ORIGINAL_WORD"))
             if not all(v and len(v)<=64 and all(TOKEN.fullmatch(w) for w in v.split(" ")) for v in (typed,output,expected)):
                 c["unsupported"]+=1; continue
             c["eligible"]+=1
