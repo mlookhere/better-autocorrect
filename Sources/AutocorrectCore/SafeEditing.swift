@@ -69,12 +69,26 @@ public struct TrackedWord: Equatable, Sendable {
         [" ", ",", "!", "?"].contains(value)
     }
 
+    private func permitsReplacement(_ candidate: String) -> Bool {
+        let bytes = Array(candidate.utf8)
+        func isLetter(_ byte: UInt8) -> Bool {
+            (65...90).contains(byte) || (97...122).contains(byte)
+        }
+        if (1...32).contains(bytes.count), bytes.allSatisfy(isLetter) { return true }
+        // Apostrophe restoration only: exactly one internal ASCII apostrophe,
+        // identical original letters (apart from capitalization).
+        guard bytes.count == token.utf8.count + 1, bytes.count <= 33,
+              let first = bytes.first, let last = bytes.last,
+              isLetter(first), isLetter(last), bytes.filter({ $0 == 39 }).count == 1,
+              bytes.allSatisfy({ isLetter($0) || $0 == 39 }) else { return false }
+        return String(decoding: bytes.filter { $0 != 39 }, as: UTF8.self).lowercased() == token.lowercased()
+    }
+
     public func replacement(with candidate: String, separator: String,
                             at current: DocumentSnapshot) -> TextEdit? {
         guard current == snapshot, current.atKnownWordEnd,
               current.before?.hasSuffix(token) == true,
-              candidate != token, (1...32).contains(candidate.utf8.count),
-              candidate.utf8.allSatisfy({ (65...90).contains($0) || (97...122).contains($0) }),
+              candidate != token, permitsReplacement(candidate),
               Self.isCommitSeparator(separator) else { return nil }
         return TextEdit(deleteCount: token.count, insert: candidate + separator)
     }
