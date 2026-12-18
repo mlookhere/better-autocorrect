@@ -1,7 +1,7 @@
 import io
 import unittest
-from zipfile import ZipFile
-from full_corpora import kind, split_for, rows
+from zipfile import ZipFile, ZipInfo
+from full_corpora import kind, split_for, rows, archive_members, single_member, validate_member, GIB
 
 class FullCorpusTests(unittest.TestCase):
     def test_error_categories(self):
@@ -19,6 +19,20 @@ class FullCorpusTests(unittest.TestCase):
                 self.assertEqual(values,[{"TEST_SECTION_ID":"1","TYPED_WORD":"dont","ORIGINAL_WORD":"don't"}])
             with self.assertRaises(ValueError):
                 list(rows(z,z.getinfo("ambiguous.csv"),["TYPED_WORD"]))
+
+    def test_unopened_large_member_does_not_block_selected_tables(self):
+        archive=io.BytesIO()
+        with ZipFile(archive,"w") as z:
+            z.writestr("raw_log.csv","unused")
+            z.writestr("selected.csv","id\n1\n")
+        with ZipFile(archive) as z:
+            z.getinfo("raw_log.csv").file_size=33*GIB
+            files=archive_members(z)
+            selected=single_member(files,"selected.csv")
+            validate_member(selected,limit=1024)
+            self.assertEqual(list(rows(z,selected,["id"])),[{"id":"1"}])
+            with self.assertRaises(ValueError):
+                validate_member(single_member(files,"raw_log.csv"),limit=GIB)
 
     def test_participant_grouping(self):
         self.assertEqual(split_for("same"),split_for("same"))
