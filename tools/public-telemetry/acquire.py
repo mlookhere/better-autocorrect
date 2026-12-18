@@ -7,6 +7,7 @@ import json
 from pathlib import Path, PurePosixPath
 import re
 from urllib.request import Request, urlopen
+from urllib.parse import urlparse
 from zipfile import ZipFile
 
 TOKEN = re.compile(r"(?<![\w'])\b[a-z]+(?:'[a-z]+)?\b(?![\w'])")
@@ -29,11 +30,11 @@ def verified(source):
         raise ValueError("publisher archive integrity mismatch")
     return data
 
-def members(z):
+def members(z, max_member=MAX_MEMBER, max_total=MAX_TOTAL):
     files=[m for m in z.infolist() if not m.is_dir()]
-    if len(files)>20_000 or sum(m.file_size for m in files)>MAX_TOTAL:
+    if len(files)>20_000 or sum(m.file_size for m in files)>max_total:
         raise ValueError("archive expansion exceeds bound")
-    if any(m.file_size>MAX_MEMBER or m.flag_bits & 1 for m in files):
+    if any(m.file_size>max_member or m.flag_bits & 1 for m in files):
         raise ValueError("oversized or encrypted member")
     if len({m.filename for m in files})!=len(files):
         raise ValueError("duplicate member")
@@ -80,13 +81,13 @@ def summarize_text(data):
           "possible_reviewed_context_pairs":len(PREVIOUS)*len(CONTRACTIONS)}
 
 def inventory_log(source):
-    data=fetch(source["url"],64*1024*1024)
+    data=verified(source)
     with ZipFile(io.BytesIO(data)) as z:
         files=members(z)
         extensions=Counter(PurePosixPath(m.filename).suffix.lower() for m in files)
         return {"sha256":hashlib.sha256(data).hexdigest(),"bytes":len(data),"members":len(files),
                 "uncompressed_bytes":sum(m.file_size for m in files),"extensions":dict(extensions),
-                "quarantined":True,"reason":"first snapshot, no publisher checksum or exact dataset license pinned; not parsed into training events"}
+                "quarantined":True,"reason":"observed SHA256 pinned, exact dataset terms and schema pending; not parsed into training events"}
 
 def ite_metadata(source):
     record=json.loads(fetch(source["url"],2*1024*1024))
@@ -94,7 +95,37 @@ def ite_metadata(source):
     if str(record["id"])!="12528163" or metadata["doi"]!=source["doi"]:
         raise ValueError("unexpected ITE record")
     license=metadata.get("license",{})
+    if license.get("id")!="cc-by-4.0" or metadata.get("access_right")!="open":
+        raise ValueError("unexpected dataset rights")
+    files={f["key"]:f for f in record["files"]}
+    expected={f["name"]:f for f in source["files"]}
+    if set(files)!=set(expected):
+        raise ValueError("dataset file manifest changed")
+    resources={}
+    for name,pin in expected.items():
+        entry=files[name]
+        if entry["size"]!=pin["size"] or entry.get("checksum")!="md5:"+pin["md5"]:
+            raise ValueError("publisher file metadata changed")
+        if name=="ite_typing_dataset.zip":
+            continue
+        url=entry["links"]["self"]
+        parsed=urlparse(url)
+        if parsed.scheme!="https" or parsed.hostname!="zenodo.org":
+            raise ValueError("unexpected download origin")
+        data=fetch(url,pin["size"])
+        if len(data)!=pin["size"] or hashlib.md5(data).hexdigest()!=pin["md5"]:
+            raise ValueError("publisher file checksum mismatch")
+        summary={"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest(),"publisher_md5_verified":True}
+        if name.endswith(".zip"):
+            with ZipFile(io.BytesIO(data)) as z:
+                entries=members(z, max_member=128*1024*1024, max_total=256*1024*1024)
+                summary.update(members=len(entries),uncompressed_bytes=sum(m.file_size for m in entries),
+                               extensions=dict(Counter(PurePosixPath(m.filename).suffix.lower() for m in entries)))
+        else:
+            summary["documentation_lines"]=len(data.decode("utf-8-sig").splitlines())
+        resources[name]=summary
     return {"doi":metadata["doi"],"license":license,"access_right":metadata.get("access_right"),
+            "acquired_resources":resources,
             "files":[{"name":f["key"],"size":f["size"],"checksum":f.get("checksum")} for f in record["files"]],
             "archive_downloaded":False,"research_only":True}
 
