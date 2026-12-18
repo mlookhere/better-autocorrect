@@ -78,6 +78,33 @@ struct SafeEditingTests {
         }
     }
 
+    @Test func apostropheRestorationAndUndoRequireExactSnapshots() throws {
+        var tracked: TrackedWord?
+        var text = "hello "
+        for letter in "dont" {
+            let next = text + String(letter)
+            tracked = try #require(TrackedWord.advance(previous: tracked, letter: String(letter),
+                                    from: state(text), to: state(next)))
+            text = next
+        }
+        let word = try #require(tracked)
+        for separator in [" ", ",", "!", "?"] {
+            let edit = try #require(word.replacement(with: "don't", separator: separator, at: word.snapshot))
+            #expect(edit == TextEdit(deleteCount: 4, insert: "don't" + separator))
+            let corrected = state("hello don't" + separator)
+            let receipt = try #require(CorrectionReceipt(word: word, edit: edit, after: corrected))
+            #expect(receipt.undo(at: corrected) == TextEdit(deleteCount: 6, insert: "dont" + separator))
+            #expect(receipt.undo(at: state("hello don’t" + separator)) == nil)
+            #expect(CorrectionReceipt(word: word, edit: edit, after: state("hello don’t" + separator)) == nil)
+            #expect(receipt.undo(at: state("hello don't" + separator, selected: true)) == nil)
+        }
+        for candidate in ["'dont", "dont'", "do'n't", "can't", "don’t", "do n't", "don't.com", "don'1"] {
+            #expect(word.replacement(with: candidate, separator: " ", at: word.snapshot) == nil)
+        }
+        #expect(word.replacement(with: "don't", separator: " ", at: state("hello dont", after: "more")) == nil)
+        #expect(word.replacement(with: "don't", separator: " ", at: state("hello dont", selected: true)) == nil)
+    }
+
     @Test func rejectsUnsupportedEdits() throws {
         let tracked = try word()
         for candidate in ["", "teh", "the.com", "two words", "你好"] {
