@@ -14,25 +14,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with:
-          ref: a99923dd05fd613d774e811f71d591193ff4c62c
-          path: acquisition
-      - uses: actions/checkout@v4
-        with:
-          ref: b49a62110c7b65f654335783225e72567e7a59a4
-          path: pack-builder
-      - uses: actions/checkout@v4
-        with:
-          ref: ffdd98b8b71778bdccc190e54db4b4e4d4a74187
-          path: index
-      - uses: actions/checkout@v4
-        with:
-          ref: 629ed42cfbde15627b09c6d57d04e288ff012a1e
-          path: ranker
       - run: swift --version
-      - run: python acquisition/tools/language_data.py --manifest acquisition/data/sources.json --output research-inputs
-      - run: python pack-builder/tools/build_research_packs.py --acquisition research-inputs --manifest acquisition/data/sources.json --output research-packs
+      - run: python tools/language_data.py --manifest data/sources.json --output research-inputs
+      - run: python tools/build_research_packs.py --acquisition research-inputs --manifest data/sources.json --output research-packs
       - name: Assemble isolated Swift evaluation package
         run: |
           mkdir -p evaluation/Sources/ResearchEvaluation
@@ -40,12 +24,6 @@ jobs:
           cp tools/research-evaluation/main.swift evaluation/Sources/ResearchEvaluation/main.swift
           cp -r Sources/AutocorrectCore Sources/BenchmarkSupport evaluation/Sources/
           cp -r Tests evaluation/
-          cp index/Sources/AutocorrectCore/IndexedLexicon.swift evaluation/Sources/AutocorrectCore/
-          cp index/Tests/AutocorrectCoreTests/IndexedLexiconTests.swift evaluation/Tests/AutocorrectCoreTests/
-          cp pack-builder/Sources/AutocorrectCore/ResearchLanguagePack.swift evaluation/Sources/AutocorrectCore/
-          cp pack-builder/Tests/AutocorrectCoreTests/ResearchLanguagePackTests.swift evaluation/Tests/AutocorrectCoreTests/
-          cp ranker/Sources/AutocorrectCore/CandidateRanker.swift evaluation/Sources/AutocorrectCore/
-          cp ranker/Tests/AutocorrectCoreTests/CandidateRankerTests.swift evaluation/Tests/AutocorrectCoreTests/
       - run: swift test --package-path evaluation
       - run: swift build --package-path evaluation -c release --product research-evaluation
       - name: Evaluate both actual lexical packs
