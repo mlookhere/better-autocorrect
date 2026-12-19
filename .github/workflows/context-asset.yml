@@ -49,7 +49,7 @@ jobs:
           done
       - name: Compare OANC and SymSpell for missing-space correction
         run: |
-          swiftc -O Sources/AutocorrectCore/CorrectionEngine.swift Sources/AutocorrectCore/WordSegmentation.swift Sources/AutocorrectCore/ConversationalContext.swift tools/segmentation-evaluation/main.swift -o /tmp/spacing-context
+          swiftc -O Sources/AutocorrectCore/CorrectionEngine.swift Sources/AutocorrectCore/WordSegmentation.swift Sources/AutocorrectCore/ConversationalContext.swift tools/public-telemetry/context-validation/spacing/main.swift -o /tmp/spacing-context
           for pack in aosp-en aosp-en-us; do
             python tools/segmentation-evaluation/prepare.py --packs research-packs --lexical "research-packs/$pack.tsv" --domain domain/tools/hybrid-ranking/domain-words.txt --authored tools/segmentation-evaluation/fixtures.json --output spacing-snapshot.json
             /tmp/spacing-context spacing-snapshot.json assets/models/oanc-context.bin > "$pack-spacing-context-report.json"
