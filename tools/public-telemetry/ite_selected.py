@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 from zipfile import ZipFile
 from ite_layout import DirectoryReader, SIZE, RangeUnavailable
-from full_corpora import ite_report
+from full_corpora import ite_report, WORD, kind
 
 class SelectedReader(DirectoryReader):
     BLOCK=4*1024*1024
@@ -50,10 +50,26 @@ class SelectedReader(DirectoryReader):
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--output",required=True,type=Path)
+    p.add_argument("--benchmark",type=Path,help="Transient held-out word-only JSONL; never upload")
     a=p.parse_args()
     reader=SelectedReader()
+    count=0
     with ZipFile(reader) as archive:
-        report=ite_report(archive)
+        if a.benchmark is None:
+            report=ite_report(archive)
+        else:
+            with a.benchmark.open("w",encoding="utf-8") as out:
+                def observe(role,split,typed,output,expected):
+                    nonlocal count
+                    if role!="ac" or split!="holdout" or len(typed)<3 or not WORD.fullmatch(typed) or not WORD.fullmatch(expected):
+                        return
+                    count+=1
+                    if count>100_000: raise ValueError("benchmark fixture budget exceeded")
+                    out.write(json.dumps({"typed":typed,"intended":expected,
+                        "commercialCorrect":output==expected,"category":kind(typed,expected)},separators=(",",":"))+"\n")
+                report=ite_report(archive,observe=observe)
+            if not count: raise ValueError("empty benchmark")
+            report["heldout_single_token_benchmark_cases"]=count
     report.update(source="aalto-ite",research_only=True,
                   publisher_archive_bytes=SIZE,transferred_bytes=reader.network_bytes,
                   full_archive_checksum_verified_this_run=False,
