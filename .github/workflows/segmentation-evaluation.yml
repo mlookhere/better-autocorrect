@@ -27,7 +27,7 @@ jobs:
       - run: python tools/language_data.py --output research-inputs
       - run: python tools/build_research_packs.py --acquisition research-inputs --manifest data/sources.json --output research-packs
       - run: |
-          swiftc -O Sources/AutocorrectCore/CorrectionEngine.swift Sources/AutocorrectCore/WordSegmentation.swift Sources/AutocorrectCore/ConversationalContext.swift tools/segmentation-evaluation/main.swift -o /tmp/segmentation
+          swiftc -O Sources/AutocorrectCore/CorrectionEngine.swift Sources/AutocorrectCore/WordSegmentation.swift tools/segmentation-evaluation/main.swift -o /tmp/segmentation
           for pack in aosp-en aosp-en-us; do
             python tools/segmentation-evaluation/prepare.py --packs research-packs --lexical "research-packs/$pack.tsv" --domain domain/tools/hybrid-ranking/domain-words.txt --authored tools/segmentation-evaluation/fixtures.json --output snapshot.json
             /usr/bin/time -v /tmp/segmentation snapshot.json > "$pack-spacing-report.json"
