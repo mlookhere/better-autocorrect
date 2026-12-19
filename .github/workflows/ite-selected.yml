@@ -6,6 +6,7 @@ on:
       - tools/public-telemetry/ite_selected.py
       - tools/public-telemetry/ite_layout.py
       - tools/public-telemetry/full_corpora.py
+      - tools/public-telemetry/context-validation/ite-ranking/**
       - .github/workflows/ite-selected.yml
   workflow_dispatch:
 permissions:
@@ -17,12 +18,33 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python -m unittest discover -s tools/public-telemetry -p 'test_*.py'
-      - run: python tools/public-telemetry/ite_selected.py --output ite-report.json
+      - uses: actions/checkout@v4
+        with:
+          ref: 36d5ab5217e794bc537c0a3a8e7e902fd9d80687
+          path: frequency
+      - uses: actions/checkout@v4
+        with:
+          ref: 11dd72a752d92c82446625b96ddb836e2449af13
+          path: domain
+      - run: python tools/public-telemetry/ite_selected.py --output ite-report.json --benchmark "${{ runner.temp }}/ite-heldout.jsonl"
+      - run: python tools/language_data.py --output research-inputs
+      - run: python tools/build_research_packs.py --acquisition research-inputs --manifest data/sources.json --output research-packs
+      - name: Evaluate frozen ranker on actual held-out ITE events
+        run: |
+          swiftc -O Sources/AutocorrectCore/CorrectionEngine.swift Sources/AutocorrectCore/EnglishBaseline.swift Sources/AutocorrectCore/IndexedLexicon.swift Sources/AutocorrectCore/KeyboardErrorCost.swift Sources/AutocorrectCore/CandidateRanker.swift Sources/AutocorrectCore/ResearchLanguagePack.swift frequency/Sources/AutocorrectCore/FrequencyPrior.swift frequency/Sources/AutocorrectCore/ProtectedVocabulary.swift tools/public-telemetry/context-validation/ite-ranking/main.swift -o /tmp/ite-ranking
+          for pack in aosp-en aosp-en-us; do
+            /tmp/ite-ranking "${{ runner.temp }}/ite-heldout.jsonl" "research-packs/$pack.tsv" research-packs/symspell-unigram.jsonl research-packs/scowl-en_US.jsonl research-packs/scowl-en_GB-ise.jsonl research-packs/scowl-en_CA.jsonl research-packs/scowl-en_AU.jsonl domain/tools/hybrid-ranking/domain-words.txt > "$pack-ite-ranking-report.json"
+            cat "$pack-ite-ranking-report.json"
+          done
+      - name: Remove transient word-only benchmark
+        if: always()
+        run: rm -f "${{ runner.temp }}/ite-heldout.jsonl"
       - uses: actions/upload-artifact@v4
         with:
           name: ite-selected-aggregate
           path: |
             ite-report.json
+            *-ite-ranking-report.json
             docs/public-telemetry.md
           if-no-files-found: error
           retention-days: 14
