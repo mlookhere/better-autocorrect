@@ -1,7 +1,7 @@
 import io
 import unittest
 from zipfile import ZipFile, ZipInfo
-from full_corpora import kind, split_for, rows, archive_members, single_member, validate_member, GIB
+from full_corpora import kind, split_for, rows, archive_members, single_member, validate_member, table_member, GIB
 
 class FullCorpusTests(unittest.TestCase):
     def test_error_categories(self):
@@ -33,6 +33,22 @@ class FullCorpusTests(unittest.TestCase):
             self.assertEqual(list(rows(z,selected,["id"])),[{"id":"1"}])
             with self.assertRaises(ValueError):
                 validate_member(single_member(files,"raw_log.csv"),limit=GIB)
+
+    def test_labelled_table_aliases_and_ambiguity(self):
+        archive=io.BytesIO()
+        with ZipFile(archive,"w") as z:
+            z.writestr("processed2020/english/test-sections-labelled.csv","unused")
+            z.writestr("ITE_words/ac_words_en_temp.csv","unused")
+            z.writestr("ITE_words/pred-words-english.csv","unused")
+            z.writestr("raw_data/test_sections_en.csv","unused")
+            z.writestr("processed2020/finnish/test_sections_labeled_fi.csv","unused")
+        with ZipFile(archive) as z:
+            files=archive_members(z)
+            self.assertEqual(table_member(files,"sections").filename,"processed2020/english/test-sections-labelled.csv")
+            self.assertEqual(table_member(files,"ac").filename,"ITE_words/ac_words_en_temp.csv")
+            self.assertEqual(table_member(files,"pred").filename,"ITE_words/pred-words-english.csv")
+            with self.assertRaises(ValueError):
+                table_member(files+[ZipInfo("ITE_words/ac-words-english.csv")],"ac")
 
     def test_participant_grouping(self):
         self.assertEqual(split_for("same"),split_for("same"))
