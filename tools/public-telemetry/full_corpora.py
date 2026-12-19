@@ -119,7 +119,7 @@ def kind(typed,expected):
             return "extra" if len(typed)>len(expected) else "missing"
     return "complex"
 
-def ite_report(z):
+def ite_report(z, observe=None):
     files=archive_members(z)
     section_map={}
     selected={role:table_member(files,role) for role in ("sections","ac","pred")}
@@ -142,6 +142,7 @@ def ite_report(z):
             if not all(v and len(v)<=64 and all(TOKEN.fullmatch(w) for w in v.split(" ")) for v in (typed,output,expected)):
                 c["unsupported"]+=1; continue
             c["eligible"]+=1
+            if observe is not None: observe(name,split,typed,output,expected)
             c["input_correct"]+=typed==expected
             c["output_correct"]+=output==expected
             c["corrected_error"]+=typed!=expected and output==expected
