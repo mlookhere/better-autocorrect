@@ -45,9 +45,12 @@ struct Evaluation: Encodable {
     let categories: [String:Metrics]
     let p95Microseconds: Double
 }
-guard CommandLine.arguments.count == 2 else { fatalError("expected snapshot") }
+guard (2...3).contains(CommandLine.arguments.count) else { fatalError("expected snapshot and optional OANC binary") }
 let input=try JSONDecoder().decode(Snapshot.self,from:Data(contentsOf:URL(fileURLWithPath:CommandLine.arguments[1])))
-func evaluate(_ fixtures:[Fixture]) -> Evaluation {
+let context = CommandLine.arguments.count == 3
+    ? try ConversationalContext(data: Data(contentsOf:URL(fileURLWithPath:CommandLine.arguments[2]),options:.mappedIfSafe))
+    : nil
+func evaluate(_ fixtures:[Fixture], pairCount:(String,String)->UInt64) -> Evaluation {
     precondition(!fixtures.isEmpty && Set(fixtures.map(\.id)).count == fixtures.count)
     let clock=ContinuousClock()
     var baseline=Metrics(), evidence=Metrics(), categories:[String:Metrics]=[:], times:[Double]=[]
@@ -55,7 +58,7 @@ func evaluate(_ fixtures:[Fixture]) -> Evaluation {
         let guarded=f.protect || input.protected.contains(f.typed) || input.words.contains(f.typed)
         let start=clock.now
         let result=WordSegmentation.assess(f.typed,protected:guarded,known:{input.words.contains($0)},
-            pairCount:{input.pairs[$0+" "+$1,default:0]})
+            pairCount:pairCount)
         let d=start.duration(to:clock.now).components
         times.append(Double(d.seconds)*1e6+Double(d.attoseconds)/1e12)
         // Reviewed rule comparator ignores pair count evidence but retains identical guards.
@@ -74,4 +77,15 @@ func evaluate(_ fixtures:[Fixture]) -> Evaluation {
 }
 let encoder=JSONEncoder()
 encoder.outputFormatting=[.prettyPrinted,.sortedKeys]
-print(String(decoding:try encoder.encode(["authored":evaluate(input.authored),"generated":evaluate(input.generated)]),as:UTF8.self))
+let symSpell: (String,String)->UInt64 = { input.pairs[$0+" "+$1,default:0] }
+func report(_ counts:(String,String)->UInt64) -> [String:Evaluation] {
+    ["authored":evaluate(input.authored,pairCount:counts),"generated":evaluate(input.generated,pairCount:counts)]
+}
+if let context {
+    // Source-specific counts are never added together. Keep the identical
+    // decision policy for this controlled ablation; do not tune thresholds.
+    let oanc: (String,String)->UInt64 = { UInt64(context.count(previous:$0,word:$1)) }
+    print(String(decoding:try encoder.encode(["symSpell":report(symSpell),"oanc":report(oanc)]),as:UTF8.self))
+} else {
+    print(String(decoding:try encoder.encode(report(symSpell)),as:UTF8.self))
+}
