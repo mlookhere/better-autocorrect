@@ -47,6 +47,14 @@ jobs:
             /usr/bin/time -v /tmp/context-ablation assets/models/oanc-context.bin snapshot.json > "$pack-context-report.json"
             cat "$pack-context-report.json"
           done
+      - name: Compare OANC and SymSpell for missing-space correction
+        run: |
+          swiftc -O Sources/AutocorrectCore/CorrectionEngine.swift Sources/AutocorrectCore/WordSegmentation.swift Sources/AutocorrectCore/ConversationalContext.swift tools/segmentation-evaluation/main.swift -o /tmp/spacing-context
+          for pack in aosp-en aosp-en-us; do
+            python tools/segmentation-evaluation/prepare.py --packs research-packs --lexical "research-packs/$pack.tsv" --domain domain/tools/hybrid-ranking/domain-words.txt --authored tools/segmentation-evaluation/fixtures.json --output spacing-snapshot.json
+            /tmp/spacing-context spacing-snapshot.json assets/models/oanc-context.bin > "$pack-spacing-context-report.json"
+            cat "$pack-spacing-context-report.json"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: integrated-context-evaluation
