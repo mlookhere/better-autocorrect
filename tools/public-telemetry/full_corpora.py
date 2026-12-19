@@ -50,6 +50,38 @@ def single_member(files,name):
     if len(matches)!=1: raise ValueError("expected exactly one "+name)
     return matches[0]
 
+def table_member(files,role):
+    # Prefer the documented exact name. Actual release archives may have
+    # different separators, suffixes or English-language directory names.
+    # Never substitute raw logs for labelled tables.
+    exact={"sections":"test_sections_labeled_en.csv","ac":"ac_words_en.csv","pred":"pred_words_en.csv"}[role]
+    direct=[m for m in files if PurePosixPath(m.filename).name.lower()==exact]
+    if len(direct)==1: return direct[0]
+    if len(direct)>1: raise ValueError("ambiguous exact ITE table: "+role)
+    candidates=[]
+    for m in files:
+        path=m.filename.lower().replace("\\","/")
+        base=PurePosixPath(path).name
+        stem=re.sub(r"[^a-z0-9]+","_",base.removesuffix(".csv"))
+        tokens=set(stem.split("_"))
+        if not base.endswith(".csv") or "raw" in tokens or "/raw_data/" in path: continue
+        english=bool(tokens & {"en","eng","english"}) or "/english/" in path or "/en/" in path
+        if not english: continue
+        if role=="sections":
+            valid="section" in tokens or "sections" in tokens
+            valid=valid and bool(tokens & {"labelled","labeled","processed"})
+        else:
+            valid=role in tokens and bool(tokens & {"word","words"})
+        if valid: candidates.append(m)
+    if len(candidates)!=1:
+        # Print only table-like filenames, never row contents or participant IDs.
+        hints=[PurePosixPath(m.filename).name for m in files
+               if re.search(r"(test[_ -]?sections|ac[_ -]?words|pred[_ -]?words|\.zip$)",PurePosixPath(m.filename).name,re.I)]
+        print(json.dumps({"ite_table_role":role,"matching_count":len(candidates),
+                          "table_family_inventory":sorted(set(hints))[:80]}),flush=True)
+        raise ValueError("missing or ambiguous ITE table: "+role)
+    return candidates[0]
+
 def rows(z,member,required):
     # Only selected labelled tables are opened. The enormous unused raw
     # keystroke members remain compressed and do not count against this cap.
@@ -90,16 +122,18 @@ def kind(typed,expected):
 def ite_report(z):
     files=archive_members(z)
     section_map={}
-    for row in rows(z,single_member(files,"test_sections_labeled_en.csv"),["TEST_SECTION_ID","PARTICIPANT_ID"]):
+    selected={role:table_member(files,role) for role in ("sections","ac","pred")}
+    print(json.dumps({"selected_tables":{k:PurePosixPath(m.filename).name for k,m in selected.items()}}),flush=True)
+    for row in rows(z,selected["sections"],["TEST_SECTION_ID","PARTICIPANT_ID"]):
         section,participant=row["TEST_SECTION_ID"],row["PARTICIPANT_ID"]
         if not section or not participant or section in section_map: raise ValueError("invalid section grouping")
         if len(section_map)>=2_000_000: raise ValueError("section budget exceeded")
         section_map[section]=split_for(participant)
     result={}
-    for name,column in (("ac_words_en.csv","AC_WORD"),("pred_words_en.csv","PRED_WORD")):
+    for name,column in (("ac","AC_WORD"),("pred","PRED_WORD")):
         groups={s:Counter() for s in ("train","holdout")}
         unmatched=0
-        for row in rows(z,single_member(files,name),["TEST_SECTION_ID","TYPED_WORD",column,"ORIGINAL_WORD"]):
+        for row in rows(z,selected[name],["TEST_SECTION_ID","TYPED_WORD",column,"ORIGINAL_WORD"]):
             split=section_map.get(row["TEST_SECTION_ID"])
             if split is None:
                 unmatched+=1; continue
