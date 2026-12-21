@@ -1,0 +1,36 @@
+name: Human-touch word evaluation
+on:
+  push:
+    branches: [work/37-human-word-evaluation]
+  pull_request:
+    branches: [dev]
+    paths:
+      - tools/human-word-evaluation/**
+      - docs/human-word-evaluation.md
+      - .github/workflows/human-word-evaluation.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  human-word-evaluation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m unittest discover -s tools/human-word-evaluation -p test_evaluate.py
+        env:
+          PYTHONPATH: tools/empirical-touch
+      - run: python tools/language_data.py --output research-inputs
+      - run: python tools/build_research_packs.py --acquisition research-inputs --manifest data/sources.json --output research-packs
+      - run: |
+          python tools/human-word-evaluation/evaluate.py --input tsi-input --packs research-packs --domain tools/hybrid-ranking/domain-words.txt --output human-word-report.json
+        env:
+          PYTHONPATH: tools/empirical-touch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: human-word-evaluation
+          path: |
+            human-word-report.json
+            tsi-input/LICENSE
+            docs/human-word-evaluation.md
+          if-no-files-found: error

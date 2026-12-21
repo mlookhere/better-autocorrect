@@ -1,0 +1,15 @@
+name: Language pack CI
+on:
+  push:
+    branches: [main, dev, 'work/**']
+  pull_request:
+    branches: [dev, main]
+    paths: ['tools/compile_language_pack.py', 'tools/test_compile_language_pack.py', '.github/workflows/language-pack.yml', 'Sources/AutocorrectCore/ResearchLanguagePack.swift', 'Tests/AutocorrectCoreTests/ResearchLanguagePackTests.swift']
+permissions:
+  contents: read
+jobs:
+  compiler-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m unittest discover -s tools -p 'test_*pack*.py'

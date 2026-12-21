@@ -19,24 +19,16 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with:
-          ref: 7153512951a66f59c8778e3e75b0849c7692049a
-          path: touch
-      - uses: actions/checkout@v4
-        with:
-          ref: 76a852fcc3cb99b16326fea6366dec20987b1698
-          path: reference
       - run: swift --version
       - run: swift test
-      - run: python touch/tools/empirical-touch/analyze.py --download --input tsi-input --output touch-report.json
+      - run: python tools/empirical-touch/analyze.py --download --input tsi-input --output touch-report.json
       - run: |
           swiftc -O Sources/AutocorrectCore/EmpiricalErrorChannel.swift tools/empirical-swift/main.swift -o /tmp/empirical-swift
           /tmp/empirical-swift touch-report.json > swift-channel.json
-          cp touch/tools/empirical-touch/analyze.py tools/empirical-swift/
-          cp reference/tools/human-word-evaluation/evaluate.py tools/empirical-swift/
           python tools/empirical-swift/verify.py touch-report.json swift-channel.json > parity-report.json
           cat parity-report.json
+        env:
+          PYTHONPATH: tools/empirical-touch:tools/human-word-evaluation
       - uses: actions/upload-artifact@v4
         with:
           name: empirical-swift-parity

@@ -1,0 +1,660 @@
+[
+  {
+    "id": 1,
+    "category": "missing",
+    "typed": "alot",
+    "intended": "a lot",
+    "protect": false
+  },
+  {
+    "id": 2,
+    "category": "missing",
+    "typed": "thankyou",
+    "intended": "thank you",
+    "protect": false
+  },
+  {
+    "id": 3,
+    "category": "missing",
+    "typed": "letme",
+    "intended": "let me",
+    "protect": false
+  },
+  {
+    "id": 4,
+    "category": "missing",
+    "typed": "howareyou",
+    "intended": "how are you",
+    "protect": false
+  },
+  {
+    "id": 5,
+    "category": "missing",
+    "typed": "seeyou",
+    "intended": "see you",
+    "protect": false
+  },
+  {
+    "id": 6,
+    "category": "missing",
+    "typed": "goodmorning",
+    "intended": "good morning",
+    "protect": false
+  },
+  {
+    "id": 7,
+    "category": "missing",
+    "typed": "goodnight",
+    "intended": "good night",
+    "protect": false
+  },
+  {
+    "id": 8,
+    "category": "missing",
+    "typed": "ofcourse",
+    "intended": "of course",
+    "protect": false
+  },
+  {
+    "id": 9,
+    "category": "missing",
+    "typed": "atleast",
+    "intended": "at least",
+    "protect": false
+  },
+  {
+    "id": 10,
+    "category": "missing",
+    "typed": "aswell",
+    "intended": "as well",
+    "protect": false
+  },
+  {
+    "id": 11,
+    "category": "missing",
+    "typed": "rightnow",
+    "intended": "right now",
+    "protect": false
+  },
+  {
+    "id": 12,
+    "category": "missing",
+    "typed": "nevermind",
+    "intended": "never mind",
+    "protect": false
+  },
+  {
+    "id": 13,
+    "category": "missing",
+    "typed": "whatabout",
+    "intended": "what about",
+    "protect": false
+  },
+  {
+    "id": 14,
+    "category": "missing",
+    "typed": "canwe",
+    "intended": "can we",
+    "protect": false
+  },
+  {
+    "id": 15,
+    "category": "missing",
+    "typed": "wouldyou",
+    "intended": "would you",
+    "protect": false
+  },
+  {
+    "id": 16,
+    "category": "missing",
+    "typed": "couldyou",
+    "intended": "could you",
+    "protect": false
+  },
+  {
+    "id": 17,
+    "category": "missing",
+    "typed": "inthe",
+    "intended": "in the",
+    "protect": false
+  },
+  {
+    "id": 18,
+    "category": "missing",
+    "typed": "onthe",
+    "intended": "on the",
+    "protect": false
+  },
+  {
+    "id": 19,
+    "category": "missing",
+    "typed": "tothe",
+    "intended": "to the",
+    "protect": false
+  },
+  {
+    "id": 20,
+    "category": "missing",
+    "typed": "doyou",
+    "intended": "do you",
+    "protect": false
+  },
+  {
+    "id": 21,
+    "category": "missing",
+    "typed": "haveyou",
+    "intended": "have you",
+    "protect": false
+  },
+  {
+    "id": 22,
+    "category": "missing",
+    "typed": "areyou",
+    "intended": "are you",
+    "protect": false
+  },
+  {
+    "id": 23,
+    "category": "missing",
+    "typed": "notyet",
+    "intended": "not yet",
+    "protect": false
+  },
+  {
+    "id": 24,
+    "category": "generic",
+    "typed": "thisis",
+    "intended": "this is",
+    "protect": false
+  },
+  {
+    "id": 25,
+    "category": "generic",
+    "typed": "thesame",
+    "intended": "the same",
+    "protect": false
+  },
+  {
+    "id": 26,
+    "category": "generic",
+    "typed": "somethingelse",
+    "intended": "something else",
+    "protect": false
+  },
+  {
+    "id": 27,
+    "category": "generic",
+    "typed": "needhelp",
+    "intended": "need help",
+    "protect": false
+  },
+  {
+    "id": 28,
+    "category": "generic",
+    "typed": "seeitnow",
+    "intended": "see it now",
+    "protect": false
+  },
+  {
+    "id": 29,
+    "category": "generic",
+    "typed": "youcantry",
+    "intended": "you can try",
+    "protect": false
+  },
+  {
+    "id": 30,
+    "category": "generic",
+    "typed": "whereareyou",
+    "intended": "where are you",
+    "protect": false
+  },
+  {
+    "id": 31,
+    "category": "generic",
+    "typed": "whatareyou",
+    "intended": "what are you",
+    "protect": false
+  },
+  {
+    "id": 32,
+    "category": "generic",
+    "typed": "outofhere",
+    "intended": "out of here",
+    "protect": false
+  },
+  {
+    "id": 33,
+    "category": "generic",
+    "typed": "inmyroom",
+    "intended": "in my room",
+    "protect": false
+  },
+  {
+    "id": 34,
+    "category": "generic",
+    "typed": "iwantto",
+    "intended": "I want to",
+    "protect": false
+  },
+  {
+    "id": 35,
+    "category": "generic",
+    "typed": "iamhere",
+    "intended": "I am here",
+    "protect": false
+  },
+  {
+    "id": 36,
+    "category": "generic",
+    "typed": "notatall",
+    "intended": "not at all",
+    "protect": false
+  },
+  {
+    "id": 37,
+    "category": "generic",
+    "typed": "thatsit",
+    "intended": "thats it",
+    "protect": false
+  },
+  {
+    "id": 38,
+    "category": "generic",
+    "typed": "theend",
+    "intended": "the end",
+    "protect": false
+  },
+  {
+    "id": 39,
+    "category": "generic",
+    "typed": "justnow",
+    "intended": "just now",
+    "protect": false
+  },
+  {
+    "id": 40,
+    "category": "generic",
+    "typed": "nicework",
+    "intended": "nice work",
+    "protect": false
+  },
+  {
+    "id": 41,
+    "category": "generic",
+    "typed": "goodluck",
+    "intended": "good luck",
+    "protect": false
+  },
+  {
+    "id": 42,
+    "category": "generic",
+    "typed": "myfriend",
+    "intended": "my friend",
+    "protect": false
+  },
+  {
+    "id": 43,
+    "category": "generic",
+    "typed": "tryagain",
+    "intended": "try again",
+    "protect": false
+  },
+  {
+    "id": 44,
+    "category": "generic",
+    "typed": "lookatthis",
+    "intended": "look at this",
+    "protect": false
+  },
+  {
+    "id": 45,
+    "category": "clean",
+    "typed": "together",
+    "intended": "together",
+    "protect": false
+  },
+  {
+    "id": 46,
+    "category": "clean",
+    "typed": "something",
+    "intended": "something",
+    "protect": false
+  },
+  {
+    "id": 47,
+    "category": "clean",
+    "typed": "because",
+    "intended": "because",
+    "protect": false
+  },
+  {
+    "id": 48,
+    "category": "clean",
+    "typed": "somewhere",
+    "intended": "somewhere",
+    "protect": false
+  },
+  {
+    "id": 49,
+    "category": "clean",
+    "typed": "anyone",
+    "intended": "anyone",
+    "protect": false
+  },
+  {
+    "id": 50,
+    "category": "clean",
+    "typed": "anything",
+    "intended": "anything",
+    "protect": false
+  },
+  {
+    "id": 51,
+    "category": "clean",
+    "typed": "cannot",
+    "intended": "cannot",
+    "protect": false
+  },
+  {
+    "id": 52,
+    "category": "clean",
+    "typed": "inside",
+    "intended": "inside",
+    "protect": false
+  },
+  {
+    "id": 53,
+    "category": "clean",
+    "typed": "online",
+    "intended": "online",
+    "protect": false
+  },
+  {
+    "id": 54,
+    "category": "clean",
+    "typed": "offline",
+    "intended": "offline",
+    "protect": false
+  },
+  {
+    "id": 55,
+    "category": "clean",
+    "typed": "everyday",
+    "intended": "everyday",
+    "protect": false
+  },
+  {
+    "id": 56,
+    "category": "clean",
+    "typed": "everywhere",
+    "intended": "everywhere",
+    "protect": false
+  },
+  {
+    "id": 57,
+    "category": "clean",
+    "typed": "already",
+    "intended": "already",
+    "protect": false
+  },
+  {
+    "id": 58,
+    "category": "clean",
+    "typed": "notebook",
+    "intended": "notebook",
+    "protect": false
+  },
+  {
+    "id": 59,
+    "category": "clean",
+    "typed": "keyboard",
+    "intended": "keyboard",
+    "protect": false
+  },
+  {
+    "id": 60,
+    "category": "clean",
+    "typed": "website",
+    "intended": "website",
+    "protect": false
+  },
+  {
+    "id": 61,
+    "category": "clean",
+    "typed": "software",
+    "intended": "software",
+    "protect": false
+  },
+  {
+    "id": 62,
+    "category": "clean",
+    "typed": "hardware",
+    "intended": "hardware",
+    "protect": false
+  },
+  {
+    "id": 63,
+    "category": "clean",
+    "typed": "sunflower",
+    "intended": "sunflower",
+    "protect": false
+  },
+  {
+    "id": 64,
+    "category": "clean",
+    "typed": "football",
+    "intended": "football",
+    "protect": false
+  },
+  {
+    "id": 65,
+    "category": "clean",
+    "typed": "birthday",
+    "intended": "birthday",
+    "protect": false
+  },
+  {
+    "id": 66,
+    "category": "clean",
+    "typed": "breakfast",
+    "intended": "breakfast",
+    "protect": false
+  },
+  {
+    "id": 67,
+    "category": "clean",
+    "typed": "understand",
+    "intended": "understand",
+    "protect": false
+  },
+  {
+    "id": 68,
+    "category": "clean",
+    "typed": "nevermind",
+    "intended": "nevermind",
+    "protect": false
+  },
+  {
+    "id": 69,
+    "category": "clean",
+    "typed": "goodnight",
+    "intended": "goodnight",
+    "protect": false
+  },
+  {
+    "id": 70,
+    "category": "clean",
+    "typed": "alright",
+    "intended": "alright",
+    "protect": false
+  },
+  {
+    "id": 71,
+    "category": "clean",
+    "typed": "thankyou",
+    "intended": "thankyou",
+    "protect": false
+  },
+  {
+    "id": 72,
+    "category": "clean",
+    "typed": "letme",
+    "intended": "letme",
+    "protect": false
+  },
+  {
+    "id": 73,
+    "category": "clean",
+    "typed": "howareyou",
+    "intended": "howareyou",
+    "protect": false
+  },
+  {
+    "id": 74,
+    "category": "clean",
+    "typed": "seeyou",
+    "intended": "seeyou",
+    "protect": false
+  },
+  {
+    "id": 75,
+    "category": "clean",
+    "typed": "alot",
+    "intended": "alot",
+    "protect": false
+  },
+  {
+    "id": 76,
+    "category": "clean",
+    "typed": "goodmorning",
+    "intended": "goodmorning",
+    "protect": false
+  },
+  {
+    "id": 77,
+    "category": "clean",
+    "typed": "rightnow",
+    "intended": "rightnow",
+    "protect": false
+  },
+  {
+    "id": 78,
+    "category": "clean",
+    "typed": "TeamName",
+    "intended": "TeamName",
+    "protect": false
+  },
+  {
+    "id": 79,
+    "category": "clean",
+    "typed": "THANKYOU",
+    "intended": "THANKYOU",
+    "protect": false
+  },
+  {
+    "id": 80,
+    "category": "clean",
+    "typed": "thank_you",
+    "intended": "thank_you",
+    "protect": false
+  },
+  {
+    "id": 81,
+    "category": "clean",
+    "typed": "thankyou.com",
+    "intended": "thankyou.com",
+    "protect": false
+  },
+  {
+    "id": 82,
+    "category": "clean",
+    "typed": "@thankyou",
+    "intended": "@thankyou",
+    "protect": false
+  },
+  {
+    "id": 83,
+    "category": "clean",
+    "typed": "#letme",
+    "intended": "#letme",
+    "protect": false
+  },
+  {
+    "id": 84,
+    "category": "clean",
+    "typed": "42thankyou",
+    "intended": "42thankyou",
+    "protect": false
+  },
+  {
+    "id": 85,
+    "category": "clean",
+    "typed": "你好",
+    "intended": "你好",
+    "protect": false
+  },
+  {
+    "id": 86,
+    "category": "clean",
+    "typed": "foo-bar",
+    "intended": "foo-bar",
+    "protect": false
+  },
+  {
+    "id": 87,
+    "category": "clean",
+    "typed": "github",
+    "intended": "github",
+    "protect": false
+  },
+  {
+    "id": 88,
+    "category": "clean",
+    "typed": "async",
+    "intended": "async",
+    "protect": false
+  },
+  {
+    "id": 89,
+    "category": "clean",
+    "typed": "esports",
+    "intended": "esports",
+    "protect": false
+  },
+  {
+    "id": 90,
+    "category": "clean",
+    "typed": "webhook",
+    "intended": "webhook",
+    "protect": false
+  },
+  {
+    "id": 91,
+    "category": "protected",
+    "typed": "alot",
+    "intended": "alot",
+    "protect": true
+  },
+  {
+    "id": 92,
+    "category": "protected",
+    "typed": "thankyou",
+    "intended": "thankyou",
+    "protect": true
+  },
+  {
+    "id": 93,
+    "category": "protected",
+    "typed": "letme",
+    "intended": "letme",
+    "protect": true
+  },
+  {
+    "id": 94,
+    "category": "protected",
+    "typed": "howareyou",
+    "intended": "howareyou",
+    "protect": true
+  }
+]
