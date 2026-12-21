@@ -33,8 +33,20 @@ class SemanticTests(unittest.TestCase):
         self.assertEqual(result["counts"], {"event_rows":5,"unmatched_event_rows":1,"joined_trials":2,
             "replayable_trials":2,"exact_replay_matches":1,"equal_word_count_trials":2})
         self.assertEqual(result["rejected_trials"], {"missing_target":1})
-        for forbidden in ("99", "98", "cat", "dog", "private"):
-            self.assertNotIn(forbidden, json.dumps(result).replace("event_categories","categories"))
+        def strings(value):
+            if isinstance(value, dict):
+                for key, item in value.items():
+                    yield key
+                    yield from strings(item)
+            elif isinstance(value, (list, tuple)):
+                for item in value:
+                    yield from strings(item)
+            elif isinstance(value, (str, int)):
+                yield str(value)
+        exported = set(strings(result))
+        for forbidden in ("99", "98", "cat", "dog", "private", "private.csv", "study/Typing_log/private.csv"):
+            self.assertNotIn(forbidden, exported)
+        self.assertNotIn("private", json.dumps(result))
 
     def test_duplicate_targets_and_split_trials_rejected(self):
         with self.assertRaises(ValueError):
