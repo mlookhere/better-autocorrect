@@ -1,7 +1,7 @@
 name: Independent mobile schema audit
 on:
   push:
-    branches: [work/75-independent-mobile-schema]
+    branches: [work/75-independent-mobile-schema, work/77-mobile-event-semantics]
   pull_request:
     branches: [dev]
     paths:
@@ -9,6 +9,7 @@ on:
       - data/public-telemetry.json
       - tools/public-telemetry/acquire.py
       - docs/independent-mobile-sources.md
+      - docs/independent-mobile-event-semantics.md
       - .github/workflows/independent-mobile.yml
   workflow_dispatch:
 permissions:
@@ -23,8 +24,11 @@ jobs:
       - uses: actions/checkout@v4
       - run: python -m unittest discover -s tools/independent-mobile -p 'test_*.py'
       - run: python tools/independent-mobile/schema_audit.py --output mobile-schema-report.json
+      - run: python tools/independent-mobile/event_semantics.py --output mobile-semantics-report.json
       - uses: actions/upload-artifact@v4
         with:
           name: mobile-schema-aggregate
-          path: mobile-schema-report.json
+          path: |
+            mobile-schema-report.json
+            mobile-semantics-report.json
           if-no-files-found: error
