@@ -19,43 +19,17 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with:
-          ref: b49a62110c7b65f654335783225e72567e7a59a4
-          path: pack-builder
-      - uses: actions/checkout@v4
-        with:
-          ref: ffdd98b8b71778bdccc190e54db4b4e4d4a74187
-          path: index
-      - uses: actions/checkout@v4
-        with:
-          ref: 629ed42cfbde15627b09c6d57d04e288ff012a1e
-          path: ranker
-      - uses: actions/checkout@v4
-        with:
-          ref: 9517c19df093800c51b9c1bc6493ed734d5847f6
-          path: frequency
-      - uses: actions/checkout@v4
-        with:
-          ref: c6f42b1b5e8c6623f78f02836c17638102ef9a56
-          path: context
       - run: swift --version
       - run: python tools/language_data.py --output research-inputs
-      - run: python pack-builder/tools/build_research_packs.py --acquisition research-inputs --manifest data/sources.json --output research-packs
+      - run: python tools/build_research_packs.py --acquisition research-inputs --manifest data/sources.json --output research-packs
       - name: Assemble isolated Swift experiment
         run: |
           mkdir -p evaluation/Sources/ResearchEvaluation
-          cp frequency/tools/research-evaluation/Package.swift evaluation/Package.swift
+          cp tools/research-evaluation/Package.swift evaluation/Package.swift
           cp tools/contextual-ranking/main.swift evaluation/Sources/ResearchEvaluation/main.swift
           cp -r Sources/AutocorrectCore evaluation/Sources/
-          cp -r frequency/Sources/BenchmarkSupport evaluation/Sources/
+          cp -r Sources/BenchmarkSupport evaluation/Sources/
           cp -r Tests evaluation/
-          cp frequency/Tests/BenchmarkSupportTests/BenchmarkTests.swift evaluation/Tests/BenchmarkSupportTests/
-          for item in "index IndexedLexicon" "pack-builder ResearchLanguagePack" "ranker CandidateRanker" "frequency FrequencyPrior" "frequency ProtectedVocabulary" "context BigramContext"; do
-            read -r source name <<< "$item"
-            cp "$source/Sources/AutocorrectCore/$name.swift" evaluation/Sources/AutocorrectCore/
-            cp "$source/Tests/AutocorrectCoreTests/${name}Tests.swift" evaluation/Tests/AutocorrectCoreTests/
-          done
       - run: swift test --package-path evaluation
       - run: swift build --package-path evaluation -c release --product research-evaluation
       - name: Compare policies on actual packs

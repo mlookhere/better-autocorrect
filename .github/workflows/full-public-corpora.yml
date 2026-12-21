@@ -1,0 +1,62 @@
+name: Full public corpus acquisition
+on:
+  push:
+    branches: [work/55-public-telemetry]
+    paths:
+      - .github/workflows/full-public-corpora.yml
+      - tools/public-telemetry/full_corpora.py
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  oanc:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m unittest discover -s tools/public-telemetry -p 'test_*.py'
+      - run: swift test
+      - name: Acquire full OANC and compile context
+        run: python tools/public-telemetry/full_corpora.py oanc --work "${{ runner.temp }}/corpora" --output derived
+      - name: Verify every actual binary row in Swift
+        run: |
+          swiftc -O Sources/AutocorrectCore/ConversationalContext.swift tools/public-telemetry/context-validation/main.swift -o /tmp/context-validation
+          /tmp/context-validation derived/oanc-context.bin derived/oanc-context.tsv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oanc-validated-context
+          path: |
+            derived/oanc-context.bin
+            derived/report.json
+            docs/public-telemetry.md
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload only the verified derived binary to Git LFS
+        if: github.ref == 'refs/heads/work/55-public-telemetry'
+        run: |
+          git lfs install --local
+          mkdir -p assets/models
+          cp derived/oanc-context.bin assets/models/oanc-context.bin
+          git add -f assets/models/oanc-context.bin
+          oid="$(sha256sum assets/models/oanc-context.bin | cut -d' ' -f1)"
+          git lfs push --object-id origin "$oid"
+          git show :assets/models/oanc-context.bin
+          echo "LFS object uploaded; pointer can be committed through the existing PR."
+  ite:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m unittest discover -s tools/public-telemetry -p 'test_*.py'
+      - name: Acquire full ITE archive and aggregate English labelled events
+        run: python tools/public-telemetry/full_corpora.py ite --work "${{ runner.temp }}/corpora" --output derived
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ite-aggregate-report
+          path: |
+            derived/report.json
+            docs/public-telemetry.md
+          if-no-files-found: error
+          retention-days: 14
