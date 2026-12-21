@@ -1,0 +1,33 @@
+name: Public telemetry acquisition
+on:
+  push:
+    branches: [work/55-public-telemetry]
+  pull_request:
+    branches: [dev]
+    paths:
+      - data/public-telemetry.json
+      - tools/public-telemetry/**
+      - docs/public-telemetry.md
+      - .github/workflows/public-telemetry.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acquire:
+    strategy:
+      fail-fast: false
+      matrix:
+        source: [masc-text, how-we-type-mobile-log, aalto-ite]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m unittest discover -s tools/public-telemetry -p test_acquire.py
+      - run: python tools/public-telemetry/acquire.py "${{ matrix.source }}" --output report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-telemetry-${{ matrix.source }}
+          path: |
+            report.json
+            docs/public-telemetry.md
+          if-no-files-found: error
