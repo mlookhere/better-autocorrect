@@ -5,6 +5,7 @@ import AutocorrectCore
 final class KeyboardViewController: UIInputViewController {
     private let engine = EnglishBaseline.engine()
     private var sessionVocabulary = SessionVocabulary()
+    private var supplementaryVocabulary = SupplementaryVocabulary()
     private var word: TrackedWord?
     private var receipt: CorrectionReceipt?
     private var isApplyingEdit = false
@@ -44,6 +45,7 @@ final class KeyboardViewController: UIInputViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         sessionVocabulary.reset()
+        supplementaryVocabulary.reset()
         editInterrupted = false
         word = nil
         receipt = nil
@@ -54,6 +56,7 @@ final class KeyboardViewController: UIInputViewController {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         sessionVocabulary.reset()
+        supplementaryVocabulary.reset()
         editInterrupted = false
         word = nil
         receipt = nil
@@ -211,13 +214,40 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func synchronizeVocabulary(at current: DocumentSnapshot) {
-        sessionVocabulary.synchronize(documentID: current.id, allowsCorrection: allowsCorrection)
+        let allowed = allowsCorrection
+        sessionVocabulary.synchronize(documentID: current.id, allowsCorrection: allowed)
+        supplementaryVocabulary.synchronize(documentID: current.id, allowsCorrection: allowed)
     }
 
     private func correctionDecision(for token: String, at current: DocumentSnapshot) -> CorrectionDecision {
         synchronizeVocabulary(at: current)
         guard allowsCorrection else { return .preserve }
-        return sessionVocabulary.decision(for: token, baseline: engine.decision(for: token))
+        let local = sessionVocabulary.decision(for: token, baseline: engine.decision(for: token))
+        return supplementaryVocabulary.decision(for: token, baseline: local)
+    }
+
+    private func toggleSupplementaryVocabulary() {
+        let current = snapshot()
+        synchronizeVocabulary(at: current)
+        guard allowsCorrection else { refreshSuggestions(); return }
+        if supplementaryVocabulary.state != .disabled {
+            supplementaryVocabulary.reset()
+            refreshSuggestions()
+            return
+        }
+        guard let request = supplementaryVocabulary.begin(documentID: current.id, allowsCorrection: true)
+        else { return }
+        refreshSuggestions()
+        Task { @MainActor [weak self] in
+            guard let self, self.supplementaryVocabulary.state == .loading else { return }
+            let lexicon = await self.requestSupplementaryLexicon()
+            let current = self.snapshot()
+            self.synchronizeVocabulary(at: current)
+            if self.supplementaryVocabulary.complete(request: request, documentID: current.id,
+                allowsCorrection: self.allowsCorrection, inputs: lexicon.entries.lazy.map { $0.userInput }) {
+                self.refreshSuggestions()
+            }
+        }
     }
 
     private func commitBoundary(_ separator: String) {
@@ -301,8 +331,18 @@ final class KeyboardViewController: UIInputViewController {
             suggestions.addArrangedSubview(key("Undo correction") { [weak self] in self?.undo() })
             return
         }
-        guard allowsCorrection, let word, word.snapshot == current, current.atKnownWordEnd else {
+        guard allowsCorrection else {
             suggestions.addArrangedSubview(UILabel())
+            return
+        }
+        guard let word, word.snapshot == current, current.atKnownWordEnd else {
+            let title: String
+            switch supplementaryVocabulary.state {
+            case .disabled: title = "Use iOS vocabulary"
+            case .loading: title = "Cancel iOS vocabulary"
+            case .enabled: title = "Clear iOS vocabulary"
+            }
+            suggestions.addArrangedSubview(key(title) { [weak self] in self?.toggleSupplementaryVocabulary() })
             return
         }
         let candidates: [String]

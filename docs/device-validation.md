@@ -18,3 +18,6 @@ On a Mac with Xcode 16+ and XcodeGen: run `xcodegen generate`, open BetterAutoco
 
 ## Session vocabulary (M8d, #63)
 - Execute the synthetic Keep/Undo and reset matrix in docs/session-vocabulary.md. Verify protection is limited to the current document and keyboard appearance; no learning from ordinary typing, failed mutations or disallowed traits. Confirm no stored vocabulary after extension restart. Physical validation remains open.
+
+## Optional iOS vocabulary (M8e, #65)
+- Follow docs/supplementary-vocabulary.md using synthetic shortcut triggers only. Verify explicit opt-in, veto-only behavior, clear and document/lifecycle resets, late-response rejection, no Full Access and unchanged unrelated decisions. Do not record real system vocabulary. Device gate #9 remains open.
