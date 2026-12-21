@@ -4,6 +4,8 @@ import AutocorrectCore
 @MainActor
 final class KeyboardViewController: UIInputViewController {
     private let engine = EnglishBaseline.engine()
+    private var sessionVocabulary = SessionVocabulary()
+    private var supplementaryVocabulary = SupplementaryVocabulary()
     private var word: TrackedWord?
     private var receipt: CorrectionReceipt?
     private var isApplyingEdit = false
@@ -42,6 +44,8 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        sessionVocabulary.reset()
+        supplementaryVocabulary.reset()
         editInterrupted = false
         word = nil
         receipt = nil
@@ -51,6 +55,8 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        sessionVocabulary.reset()
+        supplementaryVocabulary.reset()
         editInterrupted = false
         word = nil
         receipt = nil
@@ -181,6 +187,7 @@ final class KeyboardViewController: UIInputViewController {
     private func insert(_ value: String) {
         editInterrupted = false
         let before = snapshot()
+        synchronizeVocabulary(at: before)
         let previous = allowsCorrection ? word : nil
         receipt = nil
         isApplyingEdit = true
@@ -196,6 +203,7 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func delete() {
+        synchronizeVocabulary(at: snapshot())
         editInterrupted = false
         word = nil
         receipt = nil
@@ -205,16 +213,68 @@ final class KeyboardViewController: UIInputViewController {
         refreshSuggestions()
     }
 
+    private func synchronizeVocabulary(at current: DocumentSnapshot) {
+        let allowed = allowsCorrection
+        sessionVocabulary.synchronize(documentID: current.id, allowsCorrection: allowed)
+        supplementaryVocabulary.synchronize(documentID: current.id, allowsCorrection: allowed)
+    }
+
+    private func correctionDecision(for token: String, at current: DocumentSnapshot) -> CorrectionDecision {
+        synchronizeVocabulary(at: current)
+        guard allowsCorrection else { return .preserve }
+        let local = sessionVocabulary.decision(for: token, baseline: engine.decision(for: token))
+        return supplementaryVocabulary.decision(for: token, baseline: local)
+    }
+
+    private func toggleSupplementaryVocabulary() {
+        let current = snapshot()
+        synchronizeVocabulary(at: current)
+        guard allowsCorrection else { refreshSuggestions(); return }
+        if supplementaryVocabulary.state != .disabled {
+            supplementaryVocabulary.reset()
+            refreshSuggestions()
+            return
+        }
+        guard let request = supplementaryVocabulary.begin(documentID: current.id, allowsCorrection: true)
+        else { return }
+        refreshSuggestions()
+        Task { @MainActor [weak self] in
+            guard let self, self.supplementaryVocabulary.state == .loading else { return }
+            let lexicon = await self.requestSupplementaryLexicon()
+            let current = self.snapshot()
+            self.synchronizeVocabulary(at: current)
+            if self.supplementaryVocabulary.complete(request: request, documentID: current.id,
+                allowsCorrection: self.allowsCorrection, inputs: lexicon.entries.lazy.map { $0.userInput }) {
+                self.refreshSuggestions()
+            }
+        }
+    }
+
     private func commitBoundary(_ separator: String) {
-        if allowsCorrection, let word, case .replace(let candidate) = engine.decision(for: word.token),
+        let current = snapshot()
+        synchronizeVocabulary(at: current)
+        if let word, case .replace(let candidate) = correctionDecision(for: word.token, at: current),
            apply(candidate, separator: separator) { return }
         insert(separator)
     }
 
+    private func keepOriginal(_ tracked: TrackedWord) {
+        let current = snapshot()
+        guard allowsCorrection, word == tracked, current == tracked.snapshot,
+              current.atKnownWordEnd else { return }
+        let offered = correctionDecision(for: tracked.token, at: current)
+        insert(" ")
+        sessionVocabulary.recordKeep(tracked, offered: offered, after: snapshot(),
+                                     allowsCorrection: allowsCorrection)
+    }
+
     @discardableResult
     private func apply(_ candidate: String, separator: String = " ") -> Bool {
+        let current = snapshot()
+        synchronizeVocabulary(at: current)
         guard allowsCorrection, let word,
-              let edit = word.replacement(with: candidate, separator: separator, at: snapshot())
+              correctionDecision(for: word.token, at: current) != .preserve,
+              let edit = word.replacement(with: candidate, separator: separator, at: current)
         else { return false }
         self.word = nil
         receipt = nil
@@ -240,19 +300,24 @@ final class KeyboardViewController: UIInputViewController {
 
     private func undo() {
         let current = snapshot()
-        guard allowsCorrection, let edit = receipt?.undo(at: current) else {
-            receipt = nil
+        synchronizeVocabulary(at: current)
+        guard allowsCorrection, let receipt, let edit = receipt.undo(at: current) else {
+            self.receipt = nil
             refreshSuggestions()
             return
         }
-        receipt = nil
+        self.receipt = nil
         word = nil
-        _ = perform(edit, at: current)
+        let outcome = perform(edit, at: current)
+        sessionVocabulary.recordUndo(receipt, at: current, outcome: outcome,
+                                     allowsCorrection: allowsCorrection)
         refreshSuggestions()
     }
 
     private func refreshSuggestions() {
         clear(suggestions)
+        let current = snapshot()
+        synchronizeVocabulary(at: current)
         if editInterrupted {
             let warning = UILabel()
             warning.text = "Correction interrupted — check text"
@@ -262,21 +327,32 @@ final class KeyboardViewController: UIInputViewController {
             suggestions.addArrangedSubview(warning)
             return
         }
-        if allowsCorrection, let receipt, receipt.undo(at: snapshot()) != nil {
+        if allowsCorrection, let receipt, receipt.undo(at: current) != nil {
             suggestions.addArrangedSubview(key("Undo correction") { [weak self] in self?.undo() })
             return
         }
-        guard allowsCorrection, let word, word.snapshot == snapshot(), word.snapshot.atKnownWordEnd else {
+        guard allowsCorrection else {
             suggestions.addArrangedSubview(UILabel())
             return
         }
+        guard let word, word.snapshot == current, current.atKnownWordEnd else {
+            let title: String
+            switch supplementaryVocabulary.state {
+            case .disabled: title = "Use iOS vocabulary"
+            case .loading: title = "Cancel iOS vocabulary"
+            case .enabled: title = "Clear iOS vocabulary"
+            }
+            suggestions.addArrangedSubview(key(title) { [weak self] in self?.toggleSupplementaryVocabulary() })
+            return
+        }
         let candidates: [String]
-        switch engine.decision(for: word.token) {
+        switch correctionDecision(for: word.token, at: current) {
         case .preserve: candidates = []
         case .suggest(let values): candidates = values
         case .replace(let value): candidates = [value]
         }
-        suggestions.addArrangedSubview(key(word.token, label: "Keep " + word.token) { [weak self] in guard let self, self.word == word, self.snapshot() == word.snapshot else { return }; self.insert(" ") })
+        let keepLabel = "Keep " + word.token + (candidates.isEmpty ? "" : " for this keyboard session")
+        suggestions.addArrangedSubview(key(word.token, label: keepLabel) { [weak self] in self?.keepOriginal(word) })
         for candidate in candidates.prefix(2) {
             suggestions.addArrangedSubview(key(candidate) { [weak self] in guard let self, self.word == word, self.snapshot() == word.snapshot else { return }; _ = self.apply(candidate) })
         }
