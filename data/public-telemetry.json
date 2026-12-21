@@ -22,9 +22,11 @@
       "id": "how-we-type-mobile-log",
       "url": "https://userinterfaces.aalto.fi/how-we-type-mobile/resources/How_we_type_mobile_dataset_typing_log.zip",
       "terms": "https://userinterfaces.aalto.fi/how-we-type-mobile/",
-      "status": "observed snapshot pinned; archive inventory only; exact terms/schema review outstanding",
+      "status": "pinned Finnish transcription log; research diagnostics only; excluded from English lexical benchmark; redistribution unapproved",
       "size": 653360,
-      "sha256": "93ecf6e4223bd424830e99a9a47583424624ba2db8c715da564e601183ca3311"
+      "sha256": "93ecf6e4223bd424830e99a9a47583424624ba2db8c715da564e601183ca3311",
+      "language": "fi",
+      "english_lexical_eligible": false
     },
     {
       "id": "aalto-ite",
@@ -79,6 +81,16 @@
       "id": "toefl-spell",
       "url": "https://github.com/EducationalTestingService/TOEFL-Spell",
       "status": "already acquired #43, CC BY-SA research-only"
+    },
+    {
+      "id": "noisy-typing-2023",
+      "url": "https://osf.io/5xwng/",
+      "doi": "10.1145/3581754.3584174",
+      "language": "en",
+      "english_lexical_eligible": false,
+      "status": "candidate only; publisher metadata, file pins and rights review pending",
+      "metadata_url": "https://api.osf.io/v2/nodes/5xwng/",
+      "storage_url": "https://api.osf.io/v2/nodes/5xwng/files/osfstorage/"
     }
   ]
 }
