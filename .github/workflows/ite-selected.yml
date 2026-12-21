@@ -6,6 +6,10 @@ on:
     branches: [dev]
     paths:
       - tools/public-telemetry/**
+      - tools/compact-impact/**
+      - tools/compile_esdb_candidate.py
+      - tools/hybrid-ranking/domain-words.txt
+      - tools/language_data.py
       - Sources/AutocorrectCore/**
       - .github/workflows/ite-selected.yml
   workflow_dispatch:
@@ -18,10 +22,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python -m unittest discover -s tools/public-telemetry -p 'test_*.py'
-      - uses: actions/checkout@v4
-        with:
-          ref: 11dd72a752d92c82446625b96ddb836e2449af13
-          path: domain
       - run: python tools/public-telemetry/ite_selected.py --output ite-report.json --benchmark "${{ runner.temp }}/ite-heldout.jsonl"
       - run: python tools/language_data.py --output research-inputs
       - run: python tools/build_research_packs.py --acquisition research-inputs --manifest data/sources.json --output research-packs
@@ -29,9 +29,27 @@ jobs:
         run: |
           swiftc -O Sources/AutocorrectCore/CorrectionEngine.swift Sources/AutocorrectCore/EnglishBaseline.swift Sources/AutocorrectCore/IndexedLexicon.swift Sources/AutocorrectCore/KeyboardErrorCost.swift Sources/AutocorrectCore/CandidateRanker.swift Sources/AutocorrectCore/ResearchLanguagePack.swift Sources/AutocorrectCore/FrequencyPrior.swift Sources/AutocorrectCore/ProtectedVocabulary.swift tools/public-telemetry/context-validation/ite-ranking/main.swift -o /tmp/ite-ranking
           for pack in aosp-en aosp-en-us; do
-            /tmp/ite-ranking "${{ runner.temp }}/ite-heldout.jsonl" "research-packs/$pack.tsv" research-packs/symspell-unigram.jsonl research-packs/scowl-en_US.jsonl research-packs/scowl-en_GB-ise.jsonl research-packs/scowl-en_CA.jsonl research-packs/scowl-en_AU.jsonl domain/tools/hybrid-ranking/domain-words.txt > "$pack-ite-ranking-report.json"
+            /tmp/ite-ranking "${{ runner.temp }}/ite-heldout.jsonl" "research-packs/$pack.tsv" research-packs/symspell-unigram.jsonl research-packs/scowl-en_US.jsonl research-packs/scowl-en_GB-ise.jsonl research-packs/scowl-en_CA.jsonl research-packs/scowl-en_AU.jsonl tools/hybrid-ranking/domain-words.txt > "$pack-ite-ranking-report.json"
             cat "$pack-ite-ranking-report.json"
           done
+      - name: Evaluate paired compact vocabulary veto on reused held-out events
+        run: |
+          python tools/compile_esdb_candidate.py --output "${{ runner.temp }}/compact-impact-candidate"
+          python - <<'PY'
+          import hashlib, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "compact-impact-candidate"
+          for name, expected in {
+              "protection.txt": "402c63f2ff890b4cb348ec43833c82cf9ee38ce5e3508a93b2afcaf57b63c3ec",
+              "Copyright": "9101b00a7d504f925073d1360c4745c58bd76329f163542ab01fb8de710ad96a",
+          }.items():
+              if hashlib.sha256((root / name).read_bytes()).hexdigest() != expected:
+                  raise ValueError("compact candidate or notice digest mismatch")
+          PY
+          swiftc -O Sources/AutocorrectCore/CorrectionEngine.swift Sources/AutocorrectCore/EnglishBaseline.swift Sources/AutocorrectCore/CompactProtectionVocabulary.swift tools/compact-impact/ProtectionImpact.swift tools/compact-impact/main.swift -o /tmp/compact-impact
+          /tmp/compact-impact --self-test
+          /tmp/compact-impact "${{ runner.temp }}/ite-heldout.jsonl" "${{ runner.temp }}/compact-impact-candidate/protection.txt" > compact-impact-report.json
+          cat compact-impact-report.json
       - name: Remove transient word-only benchmark
         if: always()
         run: rm -f "${{ runner.temp }}/ite-heldout.jsonl"
@@ -41,6 +59,7 @@ jobs:
           path: |
             ite-report.json
             *-ite-ranking-report.json
+            compact-impact-report.json
             docs/public-telemetry.md
           if-no-files-found: error
           retention-days: 14
