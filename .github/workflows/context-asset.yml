@@ -1,0 +1,64 @@
+name: Integrated context asset evaluation
+on:
+  push:
+    branches: [work/55-public-telemetry]
+  pull_request:
+    branches: [dev]
+    paths:
+      - assets/models/oanc-context.bin
+      - Sources/AutocorrectCore/ConversationalContext.swift
+      - Tests/AutocorrectCoreTests/ConversationalContextTests.swift
+      - tools/public-telemetry/**
+      - .github/workflows/context-asset.yml
+permissions:
+  contents: read
+jobs:
+  context:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Verify checked-out LFS asset
+        run: |
+          git lfs ls-files
+          test "$(wc -c < assets/models/oanc-context.bin)" -eq 3470456
+          echo "381d2506a761ae3d80d82029a414b3aa3753776a4785d4bde53433ca51a84787  assets/models/oanc-context.bin" | sha256sum -c -
+      - uses: actions/checkout@v4
+        with:
+          ref: 3e8ea2ee117e7deef49a1922c51c2f6d79f43c57
+          path: contractions
+      - uses: actions/checkout@v4
+        with:
+          ref: 11dd72a752d92c82446625b96ddb836e2449af13
+          path: domain
+      - run: python -m unittest discover -s tools/public-telemetry -p 'test_*.py'
+      - run: swift test
+      - run: python tools/language_data.py --output research-inputs
+      - run: python tools/build_research_packs.py --acquisition research-inputs --manifest data/sources.json --output research-packs
+      - name: Evaluate actual OANC counts against existing contraction policies
+        run: |
+          swiftc -O Sources/AutocorrectCore/CorrectionEngine.swift contractions/Sources/AutocorrectCore/ContractionRules.swift contractions/tools/contraction-evaluation/main.swift -o /tmp/contraction-targets
+          /tmp/contraction-targets --targets > reviewed.json
+          swiftc -O Sources/AutocorrectCore/CorrectionEngine.swift Sources/AutocorrectCore/ConversationalContext.swift contractions/Sources/AutocorrectCore/ContractionRules.swift tools/public-telemetry/context-validation/contractions/main.swift -o /tmp/context-ablation
+          for pack in aosp-en aosp-en-us; do
+            python contractions/tools/contraction-evaluation/prepare.py --packs research-packs --lexical "research-packs/$pack.tsv" --domain domain/tools/hybrid-ranking/domain-words.txt --fixtures contractions/tools/contraction-evaluation/context-fixtures.json --reviewed reviewed.json --output snapshot.json
+            /usr/bin/time -v /tmp/context-ablation assets/models/oanc-context.bin snapshot.json > "$pack-context-report.json"
+            cat "$pack-context-report.json"
+          done
+      - name: Compare OANC and SymSpell for missing-space correction
+        run: |
+          swiftc -O Sources/AutocorrectCore/CorrectionEngine.swift Sources/AutocorrectCore/WordSegmentation.swift Sources/AutocorrectCore/ConversationalContext.swift tools/public-telemetry/context-validation/spacing/main.swift -o /tmp/spacing-context
+          for pack in aosp-en aosp-en-us; do
+            python tools/segmentation-evaluation/prepare.py --packs research-packs --lexical "research-packs/$pack.tsv" --domain domain/tools/hybrid-ranking/domain-words.txt --authored tools/segmentation-evaluation/fixtures.json --output spacing-snapshot.json
+            /tmp/spacing-context spacing-snapshot.json assets/models/oanc-context.bin > "$pack-spacing-context-report.json"
+            cat "$pack-spacing-context-report.json"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: integrated-context-evaluation
+          path: |
+            *-context-report.json
+            docs/public-telemetry.md
+          if-no-files-found: error
