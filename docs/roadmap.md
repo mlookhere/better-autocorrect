@@ -47,6 +47,8 @@ M3 and M4 may proceed independently of device signing after M2 CI. M7 can move e
 
 - M8b (#59): read-only containing-app comparison using authored artificial data; no acquired packs or live policy changes. Full research pack import and device validation remain separate.
 
+- M8c (#61): stepwise verified host edits; non-atomic proxy limitation remains. M8d (#63): bounded, ephemeral negative feedback from verified Keep/Undo only. Persistent opt-in and UILexicon remain separate.
+
 ## Current risks / decisions
 - Apple proxy may return nil/truncated context; M2 abstains on unknown after-context. Check practical behavior on real devices before relaxing safeguards.
 - Tiny hand-authored lexicon and heuristic weights do not establish production quality. No language model, touch adaptation or Qwen integration yet.
