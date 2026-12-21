@@ -26,6 +26,8 @@ targets:
     dependencies:
       - target: BetterKeyboard
         embed: true
+      - package: Core
+        product: AutocorrectCore
   BetterKeyboard:
     type: app-extension
     platform: iOS

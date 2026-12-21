@@ -1,0 +1,5 @@
+# M8b — Practice comparison demo
+
+Issue #59. In the containing app, scroll to Research comparison · demo. Enter an exact token and optionally its preceding word. Tap Compare decisions. The baseline is the same reviewed-typo engine; the research result is hypothetical and never applied. Try `teh`, `dont`, `thankyou`, `donot`, `github`, and the keep toggle. Input changes invalidate displayed results. Clear comparison or leave the active app to clear the transient fields. No input storage or export, no network, no host edits. The existing practice text editor remains separate.
+
+The demo factory contains twelve authored words with artificial counts and two reviewed contraction examples. It demonstrates the unified code path, not real-world accuracy or the full offline benchmark packs. No acquired assets or third-party data are redistributed. Real pack import/rights approval, physical device validation, independent calibration and accessibility checks remain separate. The keyboard extension is unchanged. CI must verify Swift tests and simulator build; physical UI behavior is not inferred from compilation.
