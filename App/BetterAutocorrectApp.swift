@@ -13,11 +13,12 @@ struct BetterAutocorrectApp: App {
                     Section("Practice") {
                         PracticeField()
                     }
+                    PracticeComparisonView()
                     Section("Privacy") {
                         Text("This preview processes input on-device. No network requests, accounts, or typing history.")
                     }
                     Section("Development preview") {
-                        Text("English QWERTY and conservative spelling only. Context ranking and learning are not yet enabled.")
+                        Text("English QWERTY and conservative spelling only. Context ranking is available only in the authored research demo; live keyboard behavior is unchanged.")
                     }
                 }
                 .navigationTitle("Better Autocorrect")
