@@ -1,0 +1,50 @@
+name: Hybrid automatic ranking evaluation
+on:
+  push:
+    branches: [work/29-hybrid-ranking]
+  pull_request:
+    branches: [dev]
+    paths:
+      - Sources/AutocorrectCore/ReplacementConsensus.swift
+      - Tests/AutocorrectCoreTests/ReplacementConsensusTests.swift
+      - tools/hybrid-ranking/**
+      - docs/hybrid-ranking.md
+      - .github/workflows/hybrid-ranking.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  hybrid-ranking:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift --version
+      - run: python tools/language_data.py --output research-inputs
+      - run: python tools/build_research_packs.py --acquisition research-inputs --manifest data/sources.json --output research-packs
+      - name: Assemble isolated Swift experiment
+        run: |
+          mkdir -p evaluation/Sources/ResearchEvaluation
+          cp tools/research-evaluation/Package.swift evaluation/Package.swift
+          cp tools/hybrid-ranking/main.swift evaluation/Sources/ResearchEvaluation/main.swift
+          cp -r Sources/AutocorrectCore evaluation/Sources/
+          cp -r Sources/BenchmarkSupport evaluation/Sources/
+          cp -r Tests evaluation/
+      - run: swift test --package-path evaluation
+      - run: swift build --package-path evaluation -c release --product research-evaluation
+      - name: Compare policies on actual packs
+        run: |
+          bin="$(swift build --package-path evaluation -c release --show-bin-path)/research-evaluation"
+          for pack in aosp-en aosp-en-us; do
+            for dataset in regression fresh; do
+              fixture=tools/hybrid-ranking/fixtures.json
+              if [ "$dataset" = regression ]; then fixture=tools/contextual-ranking/fixtures.json; fi
+              /usr/bin/time -v "$bin" "research-packs/$pack.tsv" research-packs/symspell-unigram.jsonl research-packs/symspell-bigram.jsonl research-packs/scowl-en_US.jsonl research-packs/scowl-en_GB-ise.jsonl research-packs/scowl-en_CA.jsonl research-packs/scowl-en_AU.jsonl "$fixture" tools/hybrid-ranking/domain-words.txt > "$pack-$dataset-hybrid-ranking.json"
+              cat "$pack-$dataset-hybrid-ranking.json"
+            done
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hybrid-ranking-report
+          path: '*-hybrid-ranking.json'
+          if-no-files-found: error
