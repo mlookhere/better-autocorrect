@@ -17,9 +17,22 @@ struct BenchmarkTests {
         #expect(m.total == 5)
         #expect(m.precision == 1.0 / 3.0)
         #expect(m.recall == 1.0 / 3.0)
+        #expect(m.topOneRecall == 1.0 / 3.0)
+        #expect(m.topTwoRecall == 2.0 / 3.0)
         #expect(m.topThreeRecall == 2.0 / 3.0)
         #expect(m.falseCorrectionsPer100Clean == 50)
         #expect(m.wrongTypoReplacements == 1)
+    }
+
+    @Test func displayCapacityAndCleanSuggestionsAreMeasuredSeparately() {
+        var m = BenchmarkMetrics()
+        m.record(item("wrod", "word"), decision: .suggest(["wood", "world", "word"]))
+        m.record(item("cat", "cat"), decision: .suggest(["cut"]))
+        #expect(m.topOneRecall == 0)
+        #expect(m.topTwoRecall == 0)
+        #expect(m.topThreeRecall == 1)
+        #expect(m.cleanSuggestions == 1)
+        #expect(m.replacements == 0)
     }
 
     @Test func undefinedRatiosAreNotPerfectScores() {

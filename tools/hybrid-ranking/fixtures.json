@@ -1,0 +1,548 @@
+[
+  {
+    "id": "hybrid-v1-1",
+    "category": "typo",
+    "prefix": "please bring your",
+    "typed": "notebok",
+    "intended": "notebook"
+  },
+  {
+    "id": "hybrid-v1-2",
+    "category": "typo",
+    "prefix": "i have an",
+    "typed": "apointment",
+    "intended": "appointment"
+  },
+  {
+    "id": "hybrid-v1-3",
+    "category": "typo",
+    "prefix": "she looked",
+    "typed": "surprsed",
+    "intended": "surprised"
+  },
+  {
+    "id": "hybrid-v1-4",
+    "category": "typo",
+    "prefix": "they will",
+    "typed": "recive",
+    "intended": "receive"
+  },
+  {
+    "id": "hybrid-v1-5",
+    "category": "typo",
+    "prefix": "we should",
+    "typed": "celbrate",
+    "intended": "celebrate"
+  },
+  {
+    "id": "hybrid-v1-6",
+    "category": "typo",
+    "prefix": "the room is",
+    "typed": "comfotable",
+    "intended": "comfortable"
+  },
+  {
+    "id": "hybrid-v1-7",
+    "category": "typo",
+    "prefix": "that was",
+    "typed": "exellent",
+    "intended": "excellent"
+  },
+  {
+    "id": "hybrid-v1-8",
+    "category": "typo",
+    "prefix": "please",
+    "typed": "rember",
+    "intended": "remember"
+  },
+  {
+    "id": "hybrid-v1-9",
+    "category": "typo",
+    "prefix": "we need a",
+    "typed": "soluton",
+    "intended": "solution"
+  },
+  {
+    "id": "hybrid-v1-10",
+    "category": "typo",
+    "prefix": "i am",
+    "typed": "excted",
+    "intended": "excited"
+  },
+  {
+    "id": "hybrid-v1-11",
+    "category": "typo",
+    "prefix": "the bus is",
+    "typed": "delayd",
+    "intended": "delayed"
+  },
+  {
+    "id": "hybrid-v1-12",
+    "category": "typo",
+    "prefix": "they are",
+    "typed": "planing",
+    "intended": "planning"
+  },
+  {
+    "id": "hybrid-v1-13",
+    "category": "typo",
+    "prefix": "i found a",
+    "typed": "bargian",
+    "intended": "bargain"
+  },
+  {
+    "id": "hybrid-v1-14",
+    "category": "typo",
+    "prefix": "the book was",
+    "typed": "intresting",
+    "intended": "interesting"
+  },
+  {
+    "id": "hybrid-v1-15",
+    "category": "typo",
+    "prefix": "the answer is",
+    "typed": "corect",
+    "intended": "correct"
+  },
+  {
+    "id": "hybrid-v1-16",
+    "category": "typo",
+    "prefix": "we had a",
+    "typed": "wonderfull",
+    "intended": "wonderful"
+  },
+  {
+    "id": "hybrid-v1-17",
+    "category": "typo",
+    "prefix": "the food was",
+    "typed": "delicous",
+    "intended": "delicious"
+  },
+  {
+    "id": "hybrid-v1-18",
+    "category": "typo",
+    "prefix": "i feel",
+    "typed": "tirred",
+    "intended": "tired"
+  },
+  {
+    "id": "hybrid-v1-19",
+    "category": "typo",
+    "prefix": "please stay",
+    "typed": "saef",
+    "intended": "safe"
+  },
+  {
+    "id": "hybrid-v1-20",
+    "category": "typo",
+    "prefix": "we can",
+    "typed": "contniue",
+    "intended": "continue"
+  },
+  {
+    "id": "hybrid-v1-21",
+    "category": "typo",
+    "prefix": "you are",
+    "typed": "welocme",
+    "intended": "welcome"
+  },
+  {
+    "id": "hybrid-v1-22",
+    "category": "typo",
+    "prefix": "the dog is",
+    "typed": "barkng",
+    "intended": "barking"
+  },
+  {
+    "id": "hybrid-v1-23",
+    "category": "typo",
+    "prefix": "the sky is",
+    "typed": "bleu",
+    "intended": "blue"
+  },
+  {
+    "id": "hybrid-v1-24",
+    "category": "typo",
+    "prefix": "he lost his",
+    "typed": "walet",
+    "intended": "wallet"
+  },
+  {
+    "id": "hybrid-v1-25",
+    "category": "typo",
+    "prefix": "i cannot",
+    "typed": "undrstand",
+    "intended": "understand"
+  },
+  {
+    "id": "hybrid-v1-26",
+    "category": "typo",
+    "prefix": "the film was",
+    "typed": "funy",
+    "intended": "funny"
+  },
+  {
+    "id": "hybrid-v1-27",
+    "category": "typo",
+    "prefix": "this seems",
+    "typed": "imposible",
+    "intended": "impossible"
+  },
+  {
+    "id": "hybrid-v1-28",
+    "category": "typo",
+    "prefix": "the floor is",
+    "typed": "dirtty",
+    "intended": "dirty"
+  },
+  {
+    "id": "hybrid-v1-29",
+    "category": "typo",
+    "prefix": "please be",
+    "typed": "patint",
+    "intended": "patient"
+  },
+  {
+    "id": "hybrid-v1-30",
+    "category": "typo",
+    "prefix": "i will",
+    "typed": "retun",
+    "intended": "return"
+  },
+  {
+    "id": "hybrid-v1-31",
+    "category": "real-word",
+    "prefix": "the flowers will",
+    "typed": "bloom",
+    "intended": "bloom"
+  },
+  {
+    "id": "hybrid-v1-32",
+    "category": "real-word",
+    "prefix": "he wore a",
+    "typed": "shrit",
+    "intended": "shirt"
+  },
+  {
+    "id": "hybrid-v1-33",
+    "category": "real-word",
+    "prefix": "please read this",
+    "typed": "latter",
+    "intended": "letter"
+  },
+  {
+    "id": "hybrid-v1-34",
+    "category": "real-word",
+    "prefix": "i ate a",
+    "typed": "pair",
+    "intended": "pear"
+  },
+  {
+    "id": "hybrid-v1-35",
+    "category": "real-word",
+    "prefix": "the soup tastes",
+    "typed": "salty",
+    "intended": "salty"
+  },
+  {
+    "id": "hybrid-v1-36",
+    "category": "clean",
+    "prefix": "i need a",
+    "typed": "notebook",
+    "intended": "notebook"
+  },
+  {
+    "id": "hybrid-v1-37",
+    "category": "clean",
+    "prefix": "the chef makes",
+    "typed": "gnocchi",
+    "intended": "gnocchi"
+  },
+  {
+    "id": "hybrid-v1-38",
+    "category": "clean",
+    "prefix": "we bought a",
+    "typed": "sofa",
+    "intended": "sofa"
+  },
+  {
+    "id": "hybrid-v1-39",
+    "category": "clean",
+    "prefix": "he studies",
+    "typed": "astrophysics",
+    "intended": "astrophysics"
+  },
+  {
+    "id": "hybrid-v1-40",
+    "category": "clean",
+    "prefix": "we met at the",
+    "typed": "harbour",
+    "intended": "harbour"
+  },
+  {
+    "id": "hybrid-v1-41",
+    "category": "clean",
+    "prefix": "the dress is",
+    "typed": "favourite",
+    "intended": "favourite"
+  },
+  {
+    "id": "hybrid-v1-42",
+    "category": "clean",
+    "prefix": "please",
+    "typed": "analyse",
+    "intended": "analyse"
+  },
+  {
+    "id": "hybrid-v1-43",
+    "category": "clean",
+    "prefix": "i saw a",
+    "typed": "wombat",
+    "intended": "wombat"
+  },
+  {
+    "id": "hybrid-v1-44",
+    "category": "clean",
+    "prefix": "the garden has",
+    "typed": "azaleas",
+    "intended": "azaleas"
+  },
+  {
+    "id": "hybrid-v1-45",
+    "category": "clean",
+    "prefix": "i like",
+    "typed": "kombucha",
+    "intended": "kombucha"
+  },
+  {
+    "id": "hybrid-v1-46",
+    "category": "clean",
+    "prefix": "he has",
+    "typed": "eczema",
+    "intended": "eczema"
+  },
+  {
+    "id": "hybrid-v1-47",
+    "category": "clean",
+    "prefix": "we saw a",
+    "typed": "narwhal",
+    "intended": "narwhal"
+  },
+  {
+    "id": "hybrid-v1-48",
+    "category": "clean",
+    "prefix": "the car has a",
+    "typed": "sunroof",
+    "intended": "sunroof"
+  },
+  {
+    "id": "hybrid-v1-49",
+    "category": "domain",
+    "prefix": "please update the",
+    "typed": "webhook",
+    "intended": "webhook"
+  },
+  {
+    "id": "hybrid-v1-50",
+    "category": "domain",
+    "prefix": "the service uses",
+    "typed": "oauth",
+    "intended": "oauth"
+  },
+  {
+    "id": "hybrid-v1-51",
+    "category": "domain",
+    "prefix": "we need a",
+    "typed": "checksum",
+    "intended": "checksum"
+  },
+  {
+    "id": "hybrid-v1-52",
+    "category": "domain",
+    "prefix": "the player has",
+    "typed": "debuff",
+    "intended": "debuff"
+  },
+  {
+    "id": "hybrid-v1-53",
+    "category": "domain",
+    "prefix": "we need to",
+    "typed": "respawn",
+    "intended": "respawn"
+  },
+  {
+    "id": "hybrid-v1-54",
+    "category": "domain",
+    "prefix": "the game uses",
+    "typed": "netcode",
+    "intended": "netcode"
+  },
+  {
+    "id": "hybrid-v1-55",
+    "category": "domain",
+    "prefix": "please open",
+    "typed": "nginx",
+    "intended": "nginx"
+  },
+  {
+    "id": "hybrid-v1-56",
+    "category": "domain",
+    "prefix": "the project uses",
+    "typed": "typescript",
+    "intended": "typescript"
+  },
+  {
+    "id": "hybrid-v1-57",
+    "category": "domain",
+    "prefix": "the file is",
+    "typed": "protobuf",
+    "intended": "protobuf"
+  },
+  {
+    "id": "hybrid-v1-58",
+    "category": "domain",
+    "prefix": "we need a",
+    "typed": "tokenizer",
+    "intended": "tokenizer"
+  },
+  {
+    "id": "hybrid-v1-59",
+    "category": "domain",
+    "prefix": "please change the",
+    "typed": "shader",
+    "intended": "shader"
+  },
+  {
+    "id": "hybrid-v1-60",
+    "category": "domain",
+    "prefix": "the server uses",
+    "typed": "postgres",
+    "intended": "postgres"
+  },
+  {
+    "id": "hybrid-v1-61",
+    "category": "slang",
+    "prefix": "i will be",
+    "typed": "afk",
+    "intended": "afk"
+  },
+  {
+    "id": "hybrid-v1-62",
+    "category": "slang",
+    "prefix": "that was",
+    "typed": "lmao",
+    "intended": "lmao"
+  },
+  {
+    "id": "hybrid-v1-63",
+    "category": "slang",
+    "prefix": "i am",
+    "typed": "omw",
+    "intended": "omw"
+  },
+  {
+    "id": "hybrid-v1-64",
+    "category": "slang",
+    "prefix": "that is",
+    "typed": "imho",
+    "intended": "imho"
+  },
+  {
+    "id": "hybrid-v1-65",
+    "category": "slang",
+    "prefix": "the reply was",
+    "typed": "tldr",
+    "intended": "tldr"
+  },
+  {
+    "id": "hybrid-v1-66",
+    "category": "slang",
+    "prefix": "the chat said",
+    "typed": "xd",
+    "intended": "xd"
+  },
+  {
+    "id": "hybrid-v1-67",
+    "category": "slang",
+    "prefix": "they said",
+    "typed": "yolo",
+    "intended": "yolo"
+  },
+  {
+    "id": "hybrid-v1-68",
+    "category": "slang",
+    "prefix": "that was",
+    "typed": "smh",
+    "intended": "smh"
+  },
+  {
+    "id": "hybrid-v1-69",
+    "category": "name",
+    "prefix": "i met",
+    "typed": "Priya",
+    "intended": "Priya"
+  },
+  {
+    "id": "hybrid-v1-70",
+    "category": "name",
+    "prefix": "this is",
+    "typed": "Xavier",
+    "intended": "Xavier"
+  },
+  {
+    "id": "hybrid-v1-71",
+    "category": "nonprose",
+    "prefix": "open",
+    "typed": "foo_bar",
+    "intended": "foo_bar"
+  },
+  {
+    "id": "hybrid-v1-72",
+    "category": "nonprose",
+    "prefix": "type",
+    "typed": "192.168.1.1",
+    "intended": "192.168.1.1"
+  },
+  {
+    "id": "hybrid-v1-73",
+    "category": "nonprose",
+    "prefix": "the tag is",
+    "typed": "#hello",
+    "intended": "#hello"
+  },
+  {
+    "id": "hybrid-v1-74",
+    "category": "nonprose",
+    "prefix": "the identifier is",
+    "typed": "userID",
+    "intended": "userID"
+  },
+  {
+    "id": "hybrid-v1-75",
+    "category": "clean",
+    "prefix": "please use the",
+    "typed": "terminal",
+    "intended": "terminal"
+  },
+  {
+    "id": "hybrid-v1-76",
+    "category": "clean",
+    "prefix": "the baby is",
+    "typed": "sleepy",
+    "intended": "sleepy"
+  },
+  {
+    "id": "hybrid-v1-77",
+    "category": "clean",
+    "prefix": "we went",
+    "typed": "kayaking",
+    "intended": "kayaking"
+  },
+  {
+    "id": "hybrid-v1-78",
+    "category": "clean",
+    "prefix": "that is",
+    "typed": "flavourful",
+    "intended": "flavourful"
+  }
+]

@@ -1,0 +1,39 @@
+name: Empirical Swift channel validation
+on:
+  push:
+    branches: [work/39-empirical-swift]
+  pull_request:
+    branches: [dev]
+    paths:
+      - Sources/AutocorrectCore/EmpiricalErrorChannel.swift
+      - Tests/AutocorrectCoreTests/EmpiricalErrorChannelTests.swift
+      - tools/empirical-swift/**
+      - docs/empirical-swift.md
+      - .github/workflows/empirical-swift.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  empirical-swift:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift --version
+      - run: swift test
+      - run: python tools/empirical-touch/analyze.py --download --input tsi-input --output touch-report.json
+      - run: |
+          swiftc -O Sources/AutocorrectCore/EmpiricalErrorChannel.swift tools/empirical-swift/main.swift -o /tmp/empirical-swift
+          /tmp/empirical-swift touch-report.json > swift-channel.json
+          python tools/empirical-swift/verify.py touch-report.json swift-channel.json > parity-report.json
+          cat parity-report.json
+        env:
+          PYTHONPATH: tools/empirical-touch:tools/human-word-evaluation
+      - uses: actions/upload-artifact@v4
+        with:
+          name: empirical-swift-parity
+          path: |
+            parity-report.json
+            tsi-input/LICENSE
+            docs/empirical-swift.md
+          if-no-files-found: error
