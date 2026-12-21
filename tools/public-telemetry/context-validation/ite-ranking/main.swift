@@ -6,10 +6,10 @@ struct Event: Decodable {
     let commercialCorrect: Bool
     let category: String
 }
-struct Metrics: Encodable {
+struct Metrics: Encodable, Equatable {
     var cases = 0, errors = 0, clean = 0
     var auto = 0, correct = 0, wrong = 0, falseClean = 0
-    var assisted = 0, cleanSuggestions = 0, finalCorrect = 0
+    var assisted = 0, assistedTopTwo = 0, cleanSuggestions = 0, finalCorrect = 0
     mutating func record(_ event: Event, _ decision: CorrectionDecision) {
         let error = event.typed != event.intended
         cases += 1
@@ -19,10 +19,11 @@ struct Metrics: Encodable {
         case .replace(let word):
             final = word
             auto += 1
-            if error && word == event.intended { correct += 1; assisted += 1 }
+            if error && word == event.intended { correct += 1; assisted += 1; assistedTopTwo += 1 }
             else { wrong += 1; if !error { falseClean += 1 } }
         case .suggest(let words):
             if error && words.prefix(3).contains(event.intended) { assisted += 1 }
+            if error && words.prefix(2).contains(event.intended) { assistedTopTwo += 1 }
             if !error { cleanSuggestions += 1 }
         case .preserve: break
         }
@@ -47,6 +48,11 @@ struct Report: Encodable {
     var retrievalHits = 0, knownOrProtectedErrors = 0
     var rankerP95Microseconds: Double = 0
     var categories: [String:Metrics] = [:]
+    var confidenceSweep: [ConfidenceTierReport] = []
+}
+if CommandLine.arguments == [CommandLine.arguments[0], "--self-test"] {
+    ConfidenceSweep.selfTest()
+    exit(0)
 }
 guard CommandLine.arguments.count == 9 else { fatalError("expected events, lexical, unigram, four protection packs, domain") }
 func read(_ i: Int) throws -> Data { try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[i])) }
@@ -62,6 +68,7 @@ guard raw.count <= 20*1024*1024, let text = String(data:raw,encoding:.utf8) else
 let decoder = JSONDecoder()
 let clock = ContinuousClock()
 var report = Report(), times:[Double] = []
+var sweep = ConfidenceSweep()
 for line in text.split(separator:"\n") {
     let event = try decoder.decode(Event.self,from:Data(line.utf8))
     precondition((3...32).contains(event.typed.utf8.count) && (1...32).contains(event.intended.utf8.count))
@@ -70,16 +77,20 @@ for line in text.split(separator:"\n") {
     let start = clock.now
     let guarded = index.contains(event.typed) || protection.contains(event.typed)
     var decision: CorrectionDecision = .preserve
+    var originalMargin: Double?, runnerMargin: Double?
     if guarded {
         if error { report.knownOrProtectedErrors += 1 }
     } else {
         let lookup = index.lookupAll(event.typed)
         if error && lookup.candidates.contains(where: { $0.entry.word == event.intended }) { report.retrievalHits += 1 }
-        decision = CandidateRanker.assess(original:event.typed,originalIsKnown:lookup.originalIsKnown,
+        let assessment = CandidateRanker.assess(original:event.typed,originalIsKnown:lookup.originalIsKnown,
             originalLogPrior:prior.logPrior(for:event.typed),candidates:lookup.candidates.map {
                 .init(word:$0.entry.word,errorCost:$0.errorCost,logPrior:prior.logPrior(for:$0.entry.word),
                       observedCount:prior.count(for:$0.entry.word))
-            },completeCandidateSet:lookup.isComplete,mode:.automaticExperiment).decision
+            },completeCandidateSet:lookup.isComplete,mode:.automaticExperiment)
+        decision = assessment.decision
+        originalMargin = assessment.marginOverOriginal
+        runnerMargin = assessment.marginOverRunnerUp
     }
     let d=start.duration(to:clock.now).components
     times.append(Double(d.seconds)*1e6+Double(d.attoseconds)/1e12)
@@ -87,8 +98,10 @@ for line in text.split(separator:"\n") {
     report.ranker.record(event,decision)
     report.recordedKeyboard.record(event)
     report.categories[event.category,default:Metrics()].record(event,decision)
+    sweep.record(event, decision: decision, originalMargin: originalMargin, runnerMargin: runnerMargin)
 }
 precondition(!times.isEmpty && times.count<=100_000)
+report.confidenceSweep = sweep.finish(reference: report.ranker, categories: report.categories)
 times.sort()
 report.rankerP95Microseconds=times[Int(ceil(Double(times.count)*0.95))-1]
 let encoder=JSONEncoder()

@@ -1,7 +1,7 @@
 name: Selective ITE event acquisition
 on:
   push:
-    branches: [work/55-public-telemetry]
+    branches: [work/55-public-telemetry, work/85-confidence-margin-sweep]
   pull_request:
     branches: [dev]
     paths:
@@ -27,7 +27,8 @@ jobs:
       - run: python tools/build_research_packs.py --acquisition research-inputs --manifest data/sources.json --output research-packs
       - name: Evaluate frozen ranker on actual held-out ITE events
         run: |
-          swiftc -O Sources/AutocorrectCore/CorrectionEngine.swift Sources/AutocorrectCore/EnglishBaseline.swift Sources/AutocorrectCore/IndexedLexicon.swift Sources/AutocorrectCore/KeyboardErrorCost.swift Sources/AutocorrectCore/CandidateRanker.swift Sources/AutocorrectCore/ResearchLanguagePack.swift Sources/AutocorrectCore/FrequencyPrior.swift Sources/AutocorrectCore/ProtectedVocabulary.swift tools/public-telemetry/context-validation/ite-ranking/main.swift -o /tmp/ite-ranking
+          swiftc -O Sources/AutocorrectCore/CorrectionEngine.swift Sources/AutocorrectCore/EnglishBaseline.swift Sources/AutocorrectCore/IndexedLexicon.swift Sources/AutocorrectCore/KeyboardErrorCost.swift Sources/AutocorrectCore/CandidateRanker.swift Sources/AutocorrectCore/ResearchLanguagePack.swift Sources/AutocorrectCore/FrequencyPrior.swift Sources/AutocorrectCore/ProtectedVocabulary.swift tools/public-telemetry/context-validation/ite-ranking/ConfidenceSweep.swift tools/public-telemetry/context-validation/ite-ranking/main.swift -o /tmp/ite-ranking
+          /tmp/ite-ranking --self-test
           for pack in aosp-en aosp-en-us; do
             /tmp/ite-ranking "${{ runner.temp }}/ite-heldout.jsonl" "research-packs/$pack.tsv" research-packs/symspell-unigram.jsonl research-packs/scowl-en_US.jsonl research-packs/scowl-en_GB-ise.jsonl research-packs/scowl-en_CA.jsonl research-packs/scowl-en_AU.jsonl tools/hybrid-ranking/domain-words.txt > "$pack-ite-ranking-report.json"
             cat "$pack-ite-ranking-report.json"
