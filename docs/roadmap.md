@@ -42,6 +42,9 @@ M3 and M4 may proceed independently of device signing after M2 CI. M7 can move e
 - Improve multi-edit retrieval, contractions and spacing, sentence context, and safe boundary commits. Evaluate rare valid terms, slang, identifiers, URLs, names, real-word errors, clean input and context truncation separately.
 - Avoid auto replacement in unknown document state, mid-word edits or unsupported traits. Physical verification of nil/truncated proxy contexts and non-atomic deletion is required.
 
+## Integrated research transition
+- M6/M7 offline research components consolidated into dev through PR #52; phonetic PRs #48/#50 remain deferred. Contraction context gate rejected as an automatic default. M8a (#57) introduces a unified research facade and offline shadow comparison; no live expansion. Next: practice UI and host/device safety #9, independent calibration, bounded local adaptation and approved compact assets.
+
 ## Current risks / decisions
 - Apple proxy may return nil/truncated context; M2 abstains on unknown after-context. Check practical behavior on real devices before relaxing safeguards.
 - Tiny hand-authored lexicon and heuristic weights do not establish production quality. No language model, touch adaptation or Qwen integration yet.
