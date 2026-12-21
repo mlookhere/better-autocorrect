@@ -51,7 +51,10 @@ public struct BenchmarkMetrics: Codable, Equatable, Sendable {
     public private(set) var replacements = 0
     public private(set) var correctReplacements = 0
     public private(set) var falseCleanReplacements = 0
+    public private(set) var topOneHits = 0
+    public private(set) var topTwoHits = 0
     public private(set) var topThreeHits = 0
+    public private(set) var cleanSuggestions = 0
     public private(set) var wrongTypoReplacements = 0
 
     public init() {}
@@ -64,13 +67,17 @@ public struct BenchmarkMetrics: Codable, Equatable, Sendable {
         case .preserve:
             break
         case .suggest(let values):
-            if needsCorrection, values.prefix(3).contains(item.intended) { topThreeHits += 1 }
+            if needsCorrection {
+                if values.first == item.intended { topOneHits += 1 }
+                if values.prefix(2).contains(item.intended) { topTwoHits += 1 }
+                if values.prefix(3).contains(item.intended) { topThreeHits += 1 }
+            } else if values.contains(where: { $0 != item.typed }) { cleanSuggestions += 1 }
         case .replace(let value):
             guard value != item.typed else { return }
             replacements += 1
             if value == item.intended {
                 correctReplacements += 1
-                if needsCorrection { topThreeHits += 1 }
+                if needsCorrection { topOneHits += 1; topTwoHits += 1; topThreeHits += 1 }
             } else if needsCorrection {
                 wrongTypoReplacements += 1
             } else {
@@ -84,6 +91,8 @@ public struct BenchmarkMetrics: Codable, Equatable, Sendable {
     }
     public var precision: Double? { ratio(correctReplacements, replacements) }
     public var recall: Double? { ratio(correctReplacements, typos) }
+    public var topOneRecall: Double? { ratio(topOneHits, typos) }
+    public var topTwoRecall: Double? { ratio(topTwoHits, typos) }
     public var topThreeRecall: Double? { ratio(topThreeHits, typos) }
     public var falseCorrectionsPer100Clean: Double? { ratio(falseCleanReplacements * 100, clean) }
 }
@@ -94,6 +103,8 @@ public struct BenchmarkReport: Codable, Sendable {
     public let categories: [String: BenchmarkMetrics]
     public let precision: Double?
     public let recall: Double?
+    public let topOneRecall: Double?
+    public let topTwoRecall: Double?
     public let topThreeRecall: Double?
     public let falseCorrectionsPer100Clean: Double?
     public let latencyP50Microseconds: Double
@@ -127,6 +138,7 @@ public struct BenchmarkReport: Codable, Sendable {
         }
         return Self(split: split, counts: counts, categories: categories,
                     precision: counts.precision, recall: counts.recall,
+                    topOneRecall: counts.topOneRecall, topTwoRecall: counts.topTwoRecall,
                     topThreeRecall: counts.topThreeRecall,
                     falseCorrectionsPer100Clean: counts.falseCorrectionsPer100Clean,
                     latencyP50Microseconds: percentile(0.5),
