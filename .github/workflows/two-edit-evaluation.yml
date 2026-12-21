@@ -1,0 +1,44 @@
+name: Real two-edit retrieval evaluation
+on:
+  push:
+    branches: [work/27-two-edit-search]
+  pull_request:
+    branches: [dev]
+    paths:
+      - Sources/AutocorrectCore/TwoEditLexicon.swift
+      - Tests/AutocorrectCoreTests/TwoEditLexiconTests.swift
+      - tools/two-edit-evaluation/**
+      - docs/two-edit-search.md
+      - .github/workflows/two-edit-evaluation.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  two-edit-evaluation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: b49a62110c7b65f654335783225e72567e7a59a4
+          path: pack-builder
+      - uses: actions/checkout@v4
+        with:
+          ref: 71bebf47a381589d0d8052a6c56acaf5211c2e0a
+          path: fixtures
+      - run: swift --version
+      - run: swift test
+      - run: python tools/language_data.py --output research-inputs
+      - run: python pack-builder/tools/build_research_packs.py --acquisition research-inputs --manifest data/sources.json --output research-packs
+      - run: swiftc -O Sources/AutocorrectCore/KeyboardErrorCost.swift Sources/AutocorrectCore/TwoEditLexicon.swift pack-builder/Sources/AutocorrectCore/ResearchLanguagePack.swift tools/two-edit-evaluation/main.swift -o /tmp/two-edit-evaluation
+      - run: |
+          for pack in aosp-en aosp-en-us; do
+            /usr/bin/time -v /tmp/two-edit-evaluation "research-packs/$pack.tsv" fixtures/tools/contextual-ranking/fixtures.json > "$pack-two-edit.json"
+            cat "$pack-two-edit.json"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: two-edit-report
+          path: '*-two-edit.json'
+          if-no-files-found: error

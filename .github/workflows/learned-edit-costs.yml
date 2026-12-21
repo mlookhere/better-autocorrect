@@ -19,31 +19,16 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with:
-          ref: f0dedb16ea6cf0e278582b524087008e26bb8c08
-          path: ets
-      - uses: actions/checkout@v4
-        with:
-          ref: a9f2eb80a51c2b7ceee783eef35cee496f473101
-          path: packs
-      - uses: actions/checkout@v4
-        with:
-          ref: 9517c19df093800c51b9c1bc6493ed734d5847f6
-          path: frequency
-      - uses: actions/checkout@v4
-        with:
-          ref: 6c4a1734272b4f85a3f56809dd01fb9ca4847986
-          path: trie
       - run: swift test
       - run: python tools/language_data.py --output research-inputs
-      - run: python packs/tools/build_research_packs.py --acquisition research-inputs --manifest data/sources.json --output research-packs
+      - run: python tools/build_research_packs.py --acquisition research-inputs --manifest data/sources.json --output research-packs
       - run: |
-          python ets/tools/authentic-edit-patterns/analyze.py --input toefl-input --output edit-report.json
-          cp ets/tools/authentic-edit-patterns/analyze.py tools/learned-edit-costs/
+          python tools/authentic-edit-patterns/analyze.py --input toefl-input --output edit-report.json
           python tools/learned-edit-costs/holdout.py toefl-input/Annotations.tsv holdout.json
+        env:
+          PYTHONPATH: tools/authentic-edit-patterns
       - run: |
-          swiftc -O Sources/AutocorrectCore/KeyboardErrorCost.swift Sources/AutocorrectCore/LearnedEditCosts.swift packs/Sources/AutocorrectCore/ResearchLanguagePack.swift frequency/Sources/AutocorrectCore/FrequencyPrior.swift trie/Sources/AutocorrectCore/TwoEditLexicon.swift tools/learned-edit-costs/main.swift -o /tmp/learned-edit
+          swiftc -O Sources/AutocorrectCore/KeyboardErrorCost.swift Sources/AutocorrectCore/LearnedEditCosts.swift Sources/AutocorrectCore/ResearchLanguagePack.swift Sources/AutocorrectCore/FrequencyPrior.swift Sources/AutocorrectCore/TwoEditLexicon.swift tools/learned-edit-costs/main.swift -o /tmp/learned-edit
           for pack in aosp-en aosp-en-us; do
             /tmp/learned-edit "research-packs/$pack.tsv" research-packs/symspell-unigram.jsonl edit-report.json holdout.json > "$pack-learned-edit-report.json"
             cat "$pack-learned-edit-report.json"
@@ -55,5 +40,5 @@ jobs:
             *-learned-edit-report.json
             toefl-input/LICENSE.md
             docs/learned-edit-costs.md
-            ets/docs/authentic-edit-patterns.md
+            docs/authentic-edit-patterns.md
           if-no-files-found: error

@@ -1,0 +1,40 @@
+name: Empirical Swift word ranking
+on:
+  push:
+    branches: [work/41-empirical-word-ranking]
+  pull_request:
+    branches: [dev]
+    paths:
+      - tools/empirical-word-ranking/**
+      - docs/empirical-word-ranking.md
+      - .github/workflows/empirical-word-ranking.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  word-ranking:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift --version
+      - run: python tools/language_data.py --output research-inputs
+      - run: python tools/build_research_packs.py --acquisition research-inputs --manifest data/sources.json --output research-packs
+      - run: python tools/empirical-touch/analyze.py --download --input tsi-input --output touch-report.json
+      - name: Compile native research evaluator
+        run: |
+          swiftc -O Sources/AutocorrectCore/KeyboardErrorCost.swift Sources/AutocorrectCore/ResearchLanguagePack.swift Sources/AutocorrectCore/FrequencyPrior.swift Sources/AutocorrectCore/ProtectedVocabulary.swift Sources/AutocorrectCore/BigramContext.swift Sources/AutocorrectCore/TwoEditLexicon.swift Sources/AutocorrectCore/EmpiricalErrorChannel.swift tools/empirical-word-ranking/main.swift -o /tmp/word-ranking
+          /tmp/word-ranking --self-test
+      - name: Compare per-word decisions and six ranking modes
+        run: |
+          python tools/empirical-word-ranking/evaluate_words.py --input tsi-input --packs research-packs --domain tools/hybrid-ranking/domain-words.txt --channel touch-report.json --authored tools/contextual-ranking/fixtures.json --binary /tmp/word-ranking --output word-ranking-report.json
+        env:
+          PYTHONPATH: tools/empirical-touch:tools/human-word-evaluation
+      - uses: actions/upload-artifact@v4
+        with:
+          name: empirical-word-ranking-report
+          path: |
+            word-ranking-report.json
+            tsi-input/LICENSE
+            docs/empirical-word-ranking.md
+          if-no-files-found: error
