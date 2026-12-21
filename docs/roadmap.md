@@ -45,6 +45,8 @@ M3 and M4 may proceed independently of device signing after M2 CI. M7 can move e
 ## Integrated research transition
 - M6/M7 offline research components consolidated into dev through PR #52; phonetic PRs #48/#50 remain deferred. Contraction context gate rejected as an automatic default. M8a (#57) introduces a unified research facade and offline shadow comparison; no live expansion. Next: practice UI and host/device safety #9, independent calibration, bounded local adaptation and approved compact assets.
 
+- M8b (#59): read-only containing-app comparison using authored artificial data; no acquired packs or live policy changes. Full research pack import and device validation remain separate.
+
 ## Current risks / decisions
 - Apple proxy may return nil/truncated context; M2 abstains on unknown after-context. Check practical behavior on real devices before relaxing safeguards.
 - Tiny hand-authored lexicon and heuristic weights do not establish production quality. No language model, touch adaptation or Qwen integration yet.
