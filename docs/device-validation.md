@@ -21,3 +21,6 @@ On a Mac with Xcode 16+ and XcodeGen: run `xcodegen generate`, open BetterAutoco
 
 ## Optional iOS vocabulary (M8e, #65)
 - Follow docs/supplementary-vocabulary.md using synthetic shortcut triggers only. Verify explicit opt-in, veto-only behavior, clear and document/lifecycle resets, late-response rejection, no Full Access and unchanged unrelated decisions. Do not record real system vocabulary. Device gate #9 remains open.
+
+## Compact vocabulary practice import (M8h, #71)
+- Follow docs/compact-practice-import.md using the exact generated compiler folder. Validate picker, full notice, invalid/tampered files, reset and scene lifecycle, read-only comparison and unchanged keyboard. Record memory and latency on the device without real messages. #9 remains open.

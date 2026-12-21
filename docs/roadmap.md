@@ -51,6 +51,8 @@ M3 and M4 may proceed independently of device signing after M2 CI. M7 can move e
 
 - M8e (#65): optional system supplementary lexicon, bounded input-only veto, session-scoped and no shortcut expansion. Native availability and lifecycle remain #9; persistent opt-in remains separate.
 
+- M8f/M8g (#67/#69): deterministic ESDB protection candidate and native exact-membership loader; no production dictionary approval. M8h (#71): explicit local practice import, verified notice and hypothetical veto only; device verification and independent quality evidence still required.
+
 ## Current risks / decisions
 - Apple proxy may return nil/truncated context; M2 abstains on unknown after-context. Check practical behavior on real devices before relaxing safeguards.
 - Tiny hand-authored lexicon and heuristic weights do not establish production quality. No language model, touch adaptation or Qwen integration yet.

@@ -1,7 +1,7 @@
 name: Native compact protection verification
 on:
   push:
-    branches: [work/69-compact-protection-loader]
+    branches: [work/69-compact-protection-loader, work/71-compact-practice-import]
   pull_request:
     branches: [dev]
     paths:
@@ -9,6 +9,12 @@ on:
       - Sources/AutocorrectCore/CorrectionEngine.swift
       - Tests/AutocorrectCoreTests/CompactProtectionVocabularyTests.swift
       - tools/compact-protection/**
+      - Sources/AutocorrectCore/CompactPracticeFiles.swift
+      - Sources/AutocorrectCore/CompactProtectionPractice.swift
+      - Tests/AutocorrectCoreTests/CompactPracticeFilesTests.swift
+      - tools/compact-practice/**
+      - App/CompactProtectionPracticeView.swift
+      - docs/compact-practice-import.md
       - tools/compile_esdb_candidate.py
       - tools/test_compile_esdb_candidate.py
       - tools/language_data.py
@@ -49,10 +55,16 @@ jobs:
           (root / "native-report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
           print(json.dumps(report, indent=2, sort_keys=True))
           PY
+      - name: Verify local practice import and exact notice
+        run: |
+          swiftc -O Sources/AutocorrectCore/CorrectionEngine.swift Sources/AutocorrectCore/EnglishBaseline.swift Sources/AutocorrectCore/CompactProtectionVocabulary.swift Sources/AutocorrectCore/CompactPracticeFiles.swift Sources/AutocorrectCore/CompactProtectionPractice.swift tools/compact-practice/main.swift -o "$RUNNER_TEMP/compact-practice"
+          "$RUNNER_TEMP/compact-practice" "$RUNNER_TEMP/esdb-candidate" > "$RUNNER_TEMP/practice-report.json"
+          cat "$RUNNER_TEMP/practice-report.json"
       - uses: actions/upload-artifact@v4
         with:
           name: compact-protection-aggregate
           path: |
             ${{ runner.temp }}/native-report.json
+            ${{ runner.temp }}/practice-report.json
             ${{ runner.temp }}/esdb-candidate/report.json
           if-no-files-found: error
