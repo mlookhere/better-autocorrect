@@ -1,0 +1,44 @@
+name: Learned edit cost evaluation
+on:
+  push:
+    branches: [work/45-learned-edit-costs]
+  pull_request:
+    branches: [dev]
+    paths:
+      - Sources/AutocorrectCore/LearnedEditCosts.swift
+      - Tests/AutocorrectCoreTests/LearnedEditCostsTests.swift
+      - tools/learned-edit-costs/**
+      - docs/learned-edit-costs.md
+      - .github/workflows/learned-edit-costs.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  learned-edit-evaluation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
+      - run: python tools/language_data.py --output research-inputs
+      - run: python tools/build_research_packs.py --acquisition research-inputs --manifest data/sources.json --output research-packs
+      - run: |
+          python tools/authentic-edit-patterns/analyze.py --input toefl-input --output edit-report.json
+          python tools/learned-edit-costs/holdout.py toefl-input/Annotations.tsv holdout.json
+        env:
+          PYTHONPATH: tools/authentic-edit-patterns
+      - run: |
+          swiftc -O Sources/AutocorrectCore/KeyboardErrorCost.swift Sources/AutocorrectCore/LearnedEditCosts.swift Sources/AutocorrectCore/ResearchLanguagePack.swift Sources/AutocorrectCore/FrequencyPrior.swift Sources/AutocorrectCore/TwoEditLexicon.swift tools/learned-edit-costs/main.swift -o /tmp/learned-edit
+          for pack in aosp-en aosp-en-us; do
+            /tmp/learned-edit "research-packs/$pack.tsv" research-packs/symspell-unigram.jsonl edit-report.json holdout.json > "$pack-learned-edit-report.json"
+            cat "$pack-learned-edit-report.json"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: learned-edit-costs-cc-by-sa
+          path: |
+            *-learned-edit-report.json
+            toefl-input/LICENSE.md
+            docs/learned-edit-costs.md
+            docs/authentic-edit-patterns.md
+          if-no-files-found: error
