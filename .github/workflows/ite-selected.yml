@@ -8,6 +8,8 @@ on:
       - tools/public-telemetry/**
       - tools/compact-impact/**
       - tools/compile_esdb_candidate.py
+      - tools/hybrid-ranking/domain-words.txt
+      - tools/language_data.py
       - Sources/AutocorrectCore/**
       - .github/workflows/ite-selected.yml
   workflow_dispatch:
@@ -20,10 +22,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python -m unittest discover -s tools/public-telemetry -p 'test_*.py'
-      - uses: actions/checkout@v4
-        with:
-          ref: 11dd72a752d92c82446625b96ddb836e2449af13
-          path: domain
       - run: python tools/public-telemetry/ite_selected.py --output ite-report.json --benchmark "${{ runner.temp }}/ite-heldout.jsonl"
       - run: python tools/language_data.py --output research-inputs
       - run: python tools/build_research_packs.py --acquisition research-inputs --manifest data/sources.json --output research-packs
@@ -31,7 +29,7 @@ jobs:
         run: |
           swiftc -O Sources/AutocorrectCore/CorrectionEngine.swift Sources/AutocorrectCore/EnglishBaseline.swift Sources/AutocorrectCore/IndexedLexicon.swift Sources/AutocorrectCore/KeyboardErrorCost.swift Sources/AutocorrectCore/CandidateRanker.swift Sources/AutocorrectCore/ResearchLanguagePack.swift Sources/AutocorrectCore/FrequencyPrior.swift Sources/AutocorrectCore/ProtectedVocabulary.swift tools/public-telemetry/context-validation/ite-ranking/main.swift -o /tmp/ite-ranking
           for pack in aosp-en aosp-en-us; do
-            /tmp/ite-ranking "${{ runner.temp }}/ite-heldout.jsonl" "research-packs/$pack.tsv" research-packs/symspell-unigram.jsonl research-packs/scowl-en_US.jsonl research-packs/scowl-en_GB-ise.jsonl research-packs/scowl-en_CA.jsonl research-packs/scowl-en_AU.jsonl domain/tools/hybrid-ranking/domain-words.txt > "$pack-ite-ranking-report.json"
+            /tmp/ite-ranking "${{ runner.temp }}/ite-heldout.jsonl" "research-packs/$pack.tsv" research-packs/symspell-unigram.jsonl research-packs/scowl-en_US.jsonl research-packs/scowl-en_GB-ise.jsonl research-packs/scowl-en_CA.jsonl research-packs/scowl-en_AU.jsonl tools/hybrid-ranking/domain-words.txt > "$pack-ite-ranking-report.json"
             cat "$pack-ite-ranking-report.json"
           done
       - name: Evaluate paired compact vocabulary veto on reused held-out events
