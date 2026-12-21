@@ -7,6 +7,7 @@ final class KeyboardViewController: UIInputViewController {
     private var word: TrackedWord?
     private var receipt: CorrectionReceipt?
     private var isApplyingEdit = false
+    private var editInterrupted = false
     private var shifted = false
     private var symbols = false
     private var lastKeyboardType: UIKeyboardType?
@@ -41,6 +42,7 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        editInterrupted = false
         word = nil
         receipt = nil
         synchronizeLayout(force: true)
@@ -49,6 +51,7 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        editInterrupted = false
         word = nil
         receipt = nil
     }
@@ -176,6 +179,7 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func insert(_ value: String) {
+        editInterrupted = false
         let before = snapshot()
         let previous = allowsCorrection ? word : nil
         receipt = nil
@@ -192,6 +196,7 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func delete() {
+        editInterrupted = false
         word = nil
         receipt = nil
         isApplyingEdit = true
@@ -213,35 +218,50 @@ final class KeyboardViewController: UIInputViewController {
         else { return false }
         self.word = nil
         receipt = nil
-        isApplyingEdit = true
-        perform(edit)
-        receipt = CorrectionReceipt(word: word, edit: edit, after: snapshot())
-        isApplyingEdit = false
+        let outcome = perform(edit, at: word.snapshot)
+        if case .completed(let after) = outcome {
+            receipt = CorrectionReceipt(word: word, edit: edit, after: after)
+        }
         refreshSuggestions()
-        return true
+        // Never insert a fallback separator after an attempted host mutation.
+        return outcome != .notStarted
     }
 
-    private func perform(_ edit: TextEdit) {
-        for _ in 0..<edit.deleteCount { textDocumentProxy.deleteBackward() }
-        textDocumentProxy.insertText(edit.insert)
+    private func perform(_ edit: TextEdit, at initial: DocumentSnapshot) -> VerifiedHostEdit.Outcome {
+        isApplyingEdit = true
+        defer { isApplyingEdit = false }
+        let outcome = VerifiedHostEdit.perform(edit, at: initial,
+            snapshot: snapshot, allowsCorrection: { self.allowsCorrection },
+            deleteBackward: { self.textDocumentProxy.deleteBackward() },
+            insertText: { self.textDocumentProxy.insertText($0) })
+        editInterrupted = outcome == .interrupted
+        return outcome
     }
 
     private func undo() {
-        guard allowsCorrection, let edit = receipt?.undo(at: snapshot()) else {
+        let current = snapshot()
+        guard allowsCorrection, let edit = receipt?.undo(at: current) else {
             receipt = nil
             refreshSuggestions()
             return
         }
         receipt = nil
         word = nil
-        isApplyingEdit = true
-        perform(edit)
-        isApplyingEdit = false
+        _ = perform(edit, at: current)
         refreshSuggestions()
     }
 
     private func refreshSuggestions() {
         clear(suggestions)
+        if editInterrupted {
+            let warning = UILabel()
+            warning.text = "Correction interrupted — check text"
+            warning.font = .preferredFont(forTextStyle: .caption1)
+            warning.numberOfLines = 2
+            warning.textAlignment = .center
+            suggestions.addArrangedSubview(warning)
+            return
+        }
         if allowsCorrection, let receipt, receipt.undo(at: snapshot()) != nil {
             suggestions.addArrangedSubview(key("Undo correction") { [weak self] in self?.undo() })
             return
