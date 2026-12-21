@@ -1,0 +1,42 @@
+name: Real-corpus ranking evaluation
+on:
+  push:
+    branches: [work/19-frequency-evaluation]
+  pull_request:
+    branches: [dev]
+    paths: ['Sources/AutocorrectCore/FrequencyPrior.swift', 'Sources/AutocorrectCore/ProtectedVocabulary.swift', 'Tests/AutocorrectCoreTests/FrequencyPriorTests.swift', 'Tests/AutocorrectCoreTests/ProtectedVocabularyTests.swift', 'tools/research-evaluation/**', '.github/workflows/research-evaluation.yml', 'docs/frequency-evaluation.md']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  real-ranking:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift --version
+      - run: python tools/language_data.py --manifest data/sources.json --output research-inputs
+      - run: python tools/build_research_packs.py --acquisition research-inputs --manifest data/sources.json --output research-packs
+      - name: Assemble isolated Swift evaluation package
+        run: |
+          mkdir -p evaluation/Sources/ResearchEvaluation
+          cp tools/research-evaluation/Package.swift evaluation/Package.swift
+          cp tools/research-evaluation/main.swift evaluation/Sources/ResearchEvaluation/main.swift
+          cp -r Sources/AutocorrectCore Sources/BenchmarkSupport evaluation/Sources/
+          cp -r Tests evaluation/
+      - run: swift test --package-path evaluation
+      - run: swift build --package-path evaluation -c release --product research-evaluation
+      - name: Evaluate both actual lexical packs
+        run: |
+          bin="$(swift build --package-path evaluation -c release --show-bin-path)/research-evaluation"
+          for pack in aosp-en aosp-en-us; do
+            /usr/bin/time -v "$bin" "research-packs/$pack.tsv" research-packs/symspell-unigram.jsonl research-packs/scowl-en_US.jsonl research-packs/scowl-en_GB-ise.jsonl research-packs/scowl-en_CA.jsonl research-packs/scowl-en_AU.jsonl > "$pack-evaluation.json"
+            cat "$pack-evaluation.json"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: real-corpus-evaluation
+          path: |
+            *-evaluation.json
+            research-packs/inventory.json
+          if-no-files-found: error

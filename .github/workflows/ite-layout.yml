@@ -1,0 +1,17 @@
+name: ITE archive layout diagnostic
+on:
+  push:
+    branches: [work/55-public-telemetry]
+    paths:
+      - tools/public-telemetry/ite_layout.py
+      - .github/workflows/ite-layout.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  directory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python tools/public-telemetry/ite_layout.py
