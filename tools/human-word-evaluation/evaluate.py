@@ -10,7 +10,7 @@ import re
 import sys
 from urllib.request import urlopen
 
-# In CI the pinned empirical-touch module is copied into this directory.
+# CI imports the integrated empirical-touch module via PYTHONPATH.
 from analyze import acquire, layout, read_taps, split, confusion, predict, LETTERS, HOLDOUT, PINS, BASE
 
 PROMPT_PIN = ("a311cf515c08a2654d2b79b086dc5921e919ea8a", 89172)
