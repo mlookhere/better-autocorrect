@@ -16,6 +16,7 @@ struct BetterAutocorrectApp: App {
                     PracticeComparisonView()
                     Section("Privacy") {
                         Text("This preview processes input on-device. No network requests, accounts, or typing history.")
+                        Text("Optional iOS vocabulary protection uses system-supplied input words, which may include names and shortcut triggers. It only prevents corrections, never expands shortcuts. Enable or clear it in the idle suggestion bar; it resets when the document or keyboard session changes.")
                     }
                     Section("Development preview") {
                         Text("English QWERTY and conservative spelling only. Context ranking is available only in the authored research demo; live keyboard behavior is unchanged.")

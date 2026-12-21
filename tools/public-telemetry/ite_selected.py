@@ -14,6 +14,7 @@ from full_corpora import ite_report, WORD, kind
 class SelectedReader(DirectoryReader):
     BLOCK=4*1024*1024
     LIMIT=256*1024*1024
+    transfer_limit=LIMIT
     def __init__(self):
         super().__init__()
         self.block_start=-1
@@ -36,8 +37,11 @@ class SelectedReader(DirectoryReader):
                 self.position=start
                 # Reuse the strict exact-range validation in DirectoryReader.
                 self.transferred=0
-                self.block=super().read(length)
-                self.position=position
+                try:
+                    block=super().read(length)
+                finally:
+                    self.position=position
+                self.block=block
                 self.block_start=start
                 self.network_bytes+=len(self.block)
             offset=self.position-self.block_start
@@ -72,6 +76,7 @@ def main():
             report["heldout_single_token_benchmark_cases"]=count
     report.update(source="aalto-ite",research_only=True,
                   publisher_archive_bytes=SIZE,transferred_bytes=reader.network_bytes,
+                  requested_range_bytes=reader.requested,
                   full_archive_checksum_verified_this_run=False,
                   member_crc_verified=True,acquisition="selected HTTP ranges")
     a.output.write_text(json.dumps(report,sort_keys=True,indent=2)+"\n")

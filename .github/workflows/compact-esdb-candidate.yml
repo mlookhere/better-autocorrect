@@ -1,0 +1,28 @@
+name: Compact ESDB protection candidate
+on:
+  push:
+    branches: [work/67-compact-esdb-candidate]
+  pull_request:
+    branches: [dev]
+    paths:
+      - tools/compile_esdb_candidate.py
+      - tools/test_compile_esdb_candidate.py
+      - tools/language_data.py
+      - docs/compact-esdb-candidate.md
+      - .github/workflows/compact-esdb-candidate.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m unittest discover -s tools -p test_compile_esdb_candidate.py
+      - run: python tools/compile_esdb_candidate.py --output "$RUNNER_TEMP/esdb-candidate"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compact-esdb-candidate-report
+          path: ${{ runner.temp }}/esdb-candidate/report.json
+          if-no-files-found: error
