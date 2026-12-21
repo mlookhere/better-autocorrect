@@ -1,7 +1,7 @@
 name: Independent mobile schema audit
 on:
   push:
-    branches: [work/75-independent-mobile-schema, work/77-mobile-event-semantics, work/79-english-source-eligibility, work/81-noisy-typing-components]
+    branches: [work/75-independent-mobile-schema, work/77-mobile-event-semantics, work/79-english-source-eligibility, work/81-noisy-typing-components, work/83-noisy-typing-archive]
   pull_request:
     branches: [dev]
     paths:
@@ -27,6 +27,7 @@ jobs:
       - run: python tools/independent-mobile/event_semantics.py --output mobile-semantics-report.json
       - run: python tools/independent-mobile/source_eligibility.py --output mobile-source-eligibility.json
       - run: python tools/independent-mobile/osf_components.py --output mobile-osf-components.json
+      - run: python tools/independent-mobile/noisy_archive.py --output mobile-noisy-archive.json
       - uses: actions/upload-artifact@v4
         with:
           name: mobile-schema-aggregate
@@ -35,4 +36,5 @@ jobs:
             mobile-semantics-report.json
             mobile-source-eligibility.json
             mobile-osf-components.json
+            mobile-noisy-archive.json
           if-no-files-found: error
