@@ -1,0 +1,70 @@
+name: Native compact protection verification
+on:
+  push:
+    branches: [work/69-compact-protection-loader, work/71-compact-practice-import]
+  pull_request:
+    branches: [dev]
+    paths:
+      - Sources/AutocorrectCore/CompactProtectionVocabulary.swift
+      - Sources/AutocorrectCore/CorrectionEngine.swift
+      - Tests/AutocorrectCoreTests/CompactProtectionVocabularyTests.swift
+      - tools/compact-protection/**
+      - Sources/AutocorrectCore/CompactPracticeFiles.swift
+      - Sources/AutocorrectCore/CompactProtectionPractice.swift
+      - Tests/AutocorrectCoreTests/CompactPracticeFilesTests.swift
+      - tools/compact-practice/**
+      - App/CompactProtectionPracticeView.swift
+      - docs/compact-practice-import.md
+      - tools/compile_esdb_candidate.py
+      - tools/test_compile_esdb_candidate.py
+      - tools/language_data.py
+      - docs/compact-protection-loader.md
+      - .github/workflows/compact-protection.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compact-protection:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift --version
+      - run: swift test
+      - run: python3 -m unittest discover -s tools -p test_compile_esdb_candidate.py
+      - run: python3 tools/compile_esdb_candidate.py --output "$RUNNER_TEMP/esdb-candidate"
+      - name: Verify exact native membership and measure desktop performance
+        run: |
+          swiftc -O Sources/AutocorrectCore/CorrectionEngine.swift Sources/AutocorrectCore/CompactProtectionVocabulary.swift tools/compact-protection/main.swift -o "$RUNNER_TEMP/compact-protection"
+          /usr/bin/time -l "$RUNNER_TEMP/compact-protection" "$RUNNER_TEMP/esdb-candidate/protection.txt" "$RUNNER_TEMP/esdb-candidate/Copyright" > "$RUNNER_TEMP/native-report.json" 2> "$RUNNER_TEMP/native-time.txt" || { cat "$RUNNER_TEMP/native-time.txt"; exit 1; }
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"])
+          report = json.loads((root / "native-report.json").read_text())
+          rss = re.search(r"(?m)^\s*(\d+)\s+maximum resident set size\s*$", (root / "native-time.txt").read_text())
+          if rss is None or int(rss[1]) <= 0:
+              raise ValueError("missing macOS peak RSS")
+          report["verifier_peak_rss_bytes"] = int(rss[1])
+          report["measurement_platform"] = "macos-ci"
+          report["rss_includes_reference_set"] = True
+          assert report["words_verified"] == 79276
+          assert report["payload_bytes"] == 1071080
+          assert report["negative_probes_verified"] >= 10000
+          assert report["tampered_candidate_rejected"] and report["tampered_notice_rejected"]
+          (root / "native-report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+          print(json.dumps(report, indent=2, sort_keys=True))
+          PY
+      - name: Verify local practice import and exact notice
+        run: |
+          swiftc -O Sources/AutocorrectCore/CorrectionEngine.swift Sources/AutocorrectCore/EnglishBaseline.swift Sources/AutocorrectCore/CompactProtectionVocabulary.swift Sources/AutocorrectCore/CompactPracticeFiles.swift Sources/AutocorrectCore/CompactProtectionPractice.swift tools/compact-practice/main.swift -o "$RUNNER_TEMP/compact-practice"
+          "$RUNNER_TEMP/compact-practice" "$RUNNER_TEMP/esdb-candidate" > "$RUNNER_TEMP/practice-report.json"
+          cat "$RUNNER_TEMP/practice-report.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compact-protection-aggregate
+          path: |
+            ${{ runner.temp }}/native-report.json
+            ${{ runner.temp }}/practice-report.json
+            ${{ runner.temp }}/esdb-candidate/report.json
+          if-no-files-found: error
