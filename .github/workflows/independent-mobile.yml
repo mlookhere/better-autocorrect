@@ -1,0 +1,30 @@
+name: Independent mobile schema audit
+on:
+  push:
+    branches: [work/75-independent-mobile-schema]
+  pull_request:
+    branches: [dev]
+    paths:
+      - tools/independent-mobile/**
+      - data/public-telemetry.json
+      - tools/public-telemetry/acquire.py
+      - docs/independent-mobile-sources.md
+      - .github/workflows/independent-mobile.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  schema-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PYTHONPATH: tools/public-telemetry
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m unittest discover -s tools/independent-mobile -p 'test_*.py'
+      - run: python tools/independent-mobile/schema_audit.py --output mobile-schema-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mobile-schema-aggregate
+          path: mobile-schema-report.json
+          if-no-files-found: error
