@@ -35,5 +35,6 @@ private struct PracticeField: View {
         TextEditor(text: $text)
             .frame(minHeight: 130)
             .accessibilityLabel("Practice typing")
+            .accessibilityIdentifier("practice.editor")
     }
 }
