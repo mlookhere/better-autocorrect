@@ -29,6 +29,7 @@ let encoder = JSONEncoder()
 encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
 if CommandLine.arguments == [CommandLine.arguments[0], "--self-test"] {
     try RealWordProbe.selfTest()
+    IncorrectSpaceProbe.selfTest()
 } else if CommandLine.arguments == [CommandLine.arguments[0], "--targets"] {
     print(String(decoding: try encoder.encode(ContractionRules.reviewedTargets.sorted()), as: UTF8.self))
 } else {
@@ -49,6 +50,13 @@ if CommandLine.arguments == [CommandLine.arguments[0], "--self-test"] {
     guard attestation.attested == ContractionRules.reviewedTargets else { fatalError("attestation coverage changed") }
     let facade = try UnifiedCandidateFacade(pack: pack, prior: prior, context: context,
         protection: protection, contractions: .init(attestedTargets: attestation.attested))
+    // Separate report; the existing unified decision metrics are unchanged.
+    IncorrectSpaceProbe.selfTest()
+    let incorrectSpace = IncorrectSpaceProbe(vocabulary: Set(pack.entries.map(\.word)),
+        protected: { protection.contains($0) }, domain: domain,
+        pairCount: { context.count(previous: $0, word: $1) })
+    let mergeReport = incorrectSpace.evaluate(IncorrectSpaceProbe.fixtures)
+    try encoder.encode(mergeReport).write(to: URL(fileURLWithPath: name + "-incorrect-space-report.json"))
     let baseline = EnglishBaseline.engine()
     let clock = ContinuousClock()
     func evaluate(_ items: [BenchmarkCase], previous: [String?], keep: [Bool]) -> Report {

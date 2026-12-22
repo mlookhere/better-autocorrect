@@ -1,7 +1,7 @@
 name: Unified research shadow comparison
 on:
   push:
-    branches: [work/57-unified-candidate-facade, work/93-real-word-context]
+    branches: [work/57-unified-candidate-facade, work/93-real-word-context, work/95-incorrect-space-merge]
   pull_request:
     branches: [dev]
     paths:
@@ -41,6 +41,7 @@ jobs:
             "$bin" research-packs "$pack" attestation.json > "$pack-unified-shadow-report.json"
             cat "$pack-unified-shadow-report.json"
             cat "$pack-real-word-report.json"
+            cat "$pack-incorrect-space-report.json"
           done
       - uses: actions/upload-artifact@v4
         with:
@@ -48,4 +49,5 @@ jobs:
           path: |
             *-unified-shadow-report.json
             *-real-word-report.json
+            *-incorrect-space-report.json
           if-no-files-found: error
