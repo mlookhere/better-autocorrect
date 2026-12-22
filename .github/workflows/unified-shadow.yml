@@ -1,7 +1,7 @@
 name: Unified research shadow comparison
 on:
   push:
-    branches: [work/57-unified-candidate-facade]
+    branches: [work/57-unified-candidate-facade, work/93-real-word-context, work/95-incorrect-space-merge]
   pull_request:
     branches: [dev]
     paths:
@@ -27,21 +27,27 @@ jobs:
         run: |
           mkdir -p evaluation/Sources/ResearchEvaluation
           cp tools/research-evaluation/Package.swift evaluation/Package.swift
-          cp tools/unified-shadow/main.swift evaluation/Sources/ResearchEvaluation/main.swift
+          cp tools/unified-shadow/*.swift evaluation/Sources/ResearchEvaluation/
           cp -r Sources/AutocorrectCore Sources/BenchmarkSupport evaluation/Sources/
           cp -r Tests evaluation/
           swift build --package-path evaluation -c release --product research-evaluation
       - name: Compare baseline and research decisions
         run: |
           bin="$(swift build --package-path evaluation -c release --show-bin-path)/research-evaluation"
+          "$bin" --self-test
           "$bin" --targets > reviewed.json
           for pack in aosp-en aosp-en-us; do
             python tools/contraction-evaluation/prepare.py --packs research-packs --lexical "research-packs/$pack.tsv" --domain tools/hybrid-ranking/domain-words.txt --fixtures tools/contraction-evaluation/fixtures.json --reviewed reviewed.json --output attestation.json
             "$bin" research-packs "$pack" attestation.json > "$pack-unified-shadow-report.json"
             cat "$pack-unified-shadow-report.json"
+            cat "$pack-real-word-report.json"
+            cat "$pack-incorrect-space-report.json"
           done
       - uses: actions/upload-artifact@v4
         with:
           name: unified-shadow-report
-          path: '*-unified-shadow-report.json'
+          path: |
+            *-unified-shadow-report.json
+            *-real-word-report.json
+            *-incorrect-space-report.json
           if-no-files-found: error
