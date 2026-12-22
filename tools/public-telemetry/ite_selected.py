@@ -10,6 +10,7 @@ from pathlib import Path
 from zipfile import ZipFile
 from ite_layout import DirectoryReader, SIZE, RangeUnavailable
 from full_corpora import ite_report, WORD, kind
+from ite_train_sample import TrainSample
 
 class SelectedReader(DirectoryReader):
     BLOCK=4*1024*1024
@@ -55,31 +56,52 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("--output",required=True,type=Path)
     p.add_argument("--benchmark",type=Path,help="Transient held-out word-only JSONL; never upload")
+    p.add_argument("--train-sample",type=Path,help="Transient sampled training words; never upload")
     a=p.parse_args()
+    paths=[path.resolve() for path in (a.output,a.benchmark,a.train_sample) if path is not None]
+    if len(set(paths))!=len(paths): p.error("output paths must be distinct")
+    train=TrainSample() if a.train_sample is not None else None
     reader=SelectedReader()
     count=0
-    with ZipFile(reader) as archive:
-        if a.benchmark is None:
-            report=ite_report(archive)
-        else:
-            with a.benchmark.open("w",encoding="utf-8") as out:
-                def observe(role,split,typed,output,expected):
-                    nonlocal count
-                    if role!="ac" or split!="holdout" or len(typed)<3 or not WORD.fullmatch(typed) or not WORD.fullmatch(expected):
-                        return
-                    count+=1
-                    if count>100_000: raise ValueError("benchmark fixture budget exceeded")
-                    out.write(json.dumps({"typed":typed,"intended":expected,
-                        "commercialCorrect":output==expected,"category":kind(typed,expected)},separators=(",",":"))+"\n")
-                report=ite_report(archive,observe=observe)
-            if not count: raise ValueError("empty benchmark")
-            report["heldout_single_token_benchmark_cases"]=count
-    report.update(source="aalto-ite",research_only=True,
-                  publisher_archive_bytes=SIZE,transferred_bytes=reader.network_bytes,
-                  requested_range_bytes=reader.requested,
-                  full_archive_checksum_verified_this_run=False,
-                  member_crc_verified=True,acquisition="selected HTTP ranges")
-    a.output.write_text(json.dumps(report,sort_keys=True,indent=2)+"\n")
-    print(json.dumps(report,sort_keys=True,indent=2))
+    created=[]
+    try:
+        with ZipFile(reader) as archive:
+            if a.benchmark is None:
+                report=ite_report(archive,observe=train.observe if train is not None else None)
+            else:
+                with a.benchmark.open("x",encoding="utf-8") as out:
+                    created.append(a.benchmark)
+                    def observe(role,split,typed,output,expected):
+                        nonlocal count
+                        if train is not None: train.observe(role,split,typed,output,expected)
+                        if role!="ac" or split!="holdout" or len(typed)<3 or not WORD.fullmatch(typed) or not WORD.fullmatch(expected):
+                            return
+                        count+=1
+                        if count>100_000: raise ValueError("benchmark fixture budget exceeded")
+                        out.write(json.dumps({"typed":typed,"intended":expected,
+                            "commercialCorrect":output==expected,"category":kind(typed,expected)},separators=(",",":"))+"\n")
+                    report=ite_report(archive,observe=observe)
+                if not count: raise ValueError("empty benchmark")
+                report["heldout_single_token_benchmark_cases"]=count
+        report.update(source="aalto-ite",research_only=True,
+                      publisher_archive_bytes=SIZE,transferred_bytes=reader.network_bytes,
+                      requested_range_bytes=reader.requested,
+                      full_archive_checksum_verified_this_run=False,
+                      member_crc_verified=True,acquisition="selected HTTP ranges")
+        if train is not None:
+            sample=train.words()
+            if not sample: raise ValueError("empty training sample")
+            report.update(train_single_token_eligible=train.eligible,
+                          train_single_token_sample_cases=len(sample),
+                          train_single_token_sample_limit=train.limit)
+            with a.train_sample.open("x",encoding="utf-8") as out:
+                created.append(a.train_sample)
+                for row in sample:
+                    out.write(json.dumps(row,separators=(",",":"))+"\n")
+        a.output.write_text(json.dumps(report,sort_keys=True,indent=2)+"\n")
+        print(json.dumps(report,sort_keys=True,indent=2))
+    except BaseException:
+        for path in created: path.unlink(missing_ok=True)
+        raise
 
 if __name__=="__main__": main()

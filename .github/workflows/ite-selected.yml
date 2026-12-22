@@ -1,7 +1,7 @@
 name: Selective ITE event acquisition
 on:
   push:
-    branches: [work/55-public-telemetry, work/85-confidence-margin-sweep]
+    branches: [work/55-public-telemetry, work/85-confidence-margin-sweep, work/106-mobile-retrieval]
   pull_request:
     branches: [dev]
     paths:
@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python -m unittest discover -s tools/public-telemetry -p 'test_*.py'
-      - run: python tools/public-telemetry/ite_selected.py --output ite-report.json --benchmark "${{ runner.temp }}/ite-heldout.jsonl"
+      - run: python tools/public-telemetry/ite_selected.py --output ite-report.json --benchmark "${{ runner.temp }}/ite-heldout.jsonl" --train-sample "${{ runner.temp }}/ite-train-retrieval.jsonl"
       - run: python tools/language_data.py --output research-inputs
       - run: python tools/build_research_packs.py --acquisition research-inputs --manifest data/sources.json --output research-packs
       - name: Evaluate frozen ranker on actual held-out ITE events
@@ -33,6 +33,26 @@ jobs:
             /tmp/ite-ranking "${{ runner.temp }}/ite-heldout.jsonl" "research-packs/$pack.tsv" research-packs/symspell-unigram.jsonl research-packs/scowl-en_US.jsonl research-packs/scowl-en_GB-ise.jsonl research-packs/scowl-en_CA.jsonl research-packs/scowl-en_AU.jsonl tools/hybrid-ranking/domain-words.txt > "$pack-ite-ranking-report.json"
             cat "$pack-ite-ranking-report.json"
           done
+      - name: Compare bounded candidate retrieval on train-only ITE sample
+        run: |
+          study=tools/public-telemetry/context-validation/ite-retrieval
+          core=Sources/AutocorrectCore
+          common=("$core/IndexedLexicon.swift" "$core/KeyboardErrorCost.swift" "$core/TwoEditLexicon.swift" "$study/RetrievalAccounting.swift" "$study/RetrievalStudy.swift")
+          swiftc -O "$study/RetrievalAccounting.swift" "$study/self-test/main.swift" -o /tmp/ite-retrieval-accounting-test
+          /tmp/ite-retrieval-accounting-test
+          swiftc -O "${common[@]}" "$study/comparator-test/main.swift" -o /tmp/ite-retrieval-comparator-test
+          /tmp/ite-retrieval-comparator-test
+          swiftc -O "$core/IndexedLexicon.swift" "$core/KeyboardErrorCost.swift" "$core/TwoEditLexicon.swift" "$study/exhaustive-test/main.swift" -o /tmp/ite-retrieval-exhaustive-test
+          /tmp/ite-retrieval-exhaustive-test
+          swiftc -O "${common[@]}" "$core/CorrectionEngine.swift" "$core/EnglishBaseline.swift" "$core/ResearchLanguagePack.swift" "$core/FrequencyPrior.swift" "$core/ProtectedVocabulary.swift" "$study/cli/main.swift" -o /tmp/ite-retrieval
+          python "$study/cli/smoke.py" /tmp/ite-retrieval
+          for pack in aosp-en aosp-en-us; do
+            /tmp/ite-retrieval "${{ runner.temp }}/ite-train-retrieval.jsonl" "research-packs/$pack.tsv" research-packs/symspell-unigram.jsonl research-packs/scowl-en_US.jsonl research-packs/scowl-en_GB-ise.jsonl research-packs/scowl-en_CA.jsonl research-packs/scowl-en_AU.jsonl tools/hybrid-ranking/domain-words.txt > "$pack-ite-retrieval-report.json"
+          done
+          python -m unittest discover -s "$study/report" -p 'test_*.py'
+          python "$study/report/summarize.py" > ite-retrieval-summary.json
+          cat ite-retrieval-summary.json
+          cat aosp-en-ite-retrieval-report.json aosp-en-us-ite-retrieval-report.json
       - name: Evaluate paired compact vocabulary veto on reused held-out events
         run: |
           python tools/compile_esdb_candidate.py --output "${{ runner.temp }}/compact-impact-candidate"
@@ -51,16 +71,19 @@ jobs:
           /tmp/compact-impact --self-test
           /tmp/compact-impact "${{ runner.temp }}/ite-heldout.jsonl" "${{ runner.temp }}/compact-impact-candidate/protection.txt" > compact-impact-report.json
           cat compact-impact-report.json
-      - name: Remove transient word-only benchmark
+      - name: Remove transient word-only fixtures
         if: always()
-        run: rm -f "${{ runner.temp }}/ite-heldout.jsonl"
+        run: rm -f "${{ runner.temp }}/ite-heldout.jsonl" "${{ runner.temp }}/ite-train-retrieval.jsonl"
       - uses: actions/upload-artifact@v4
         with:
           name: ite-selected-aggregate
           path: |
             ite-report.json
             *-ite-ranking-report.json
+            *-ite-retrieval-report.json
+            ite-retrieval-summary.json
             compact-impact-report.json
             docs/public-telemetry.md
+            docs/mobile-retrieval.md
           if-no-files-found: error
           retention-days: 14
