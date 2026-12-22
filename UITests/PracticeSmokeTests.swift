@@ -27,6 +27,8 @@ final class PracticeSmokeTests: XCTestCase {
         reveal(token, in: app, upward: false)
         token.tap()
         token.typeText("teh")
+        XCTAssertEqual(token.value as? String, "teh")
+        token.typeText("\n")
         reveal(compare, in: app)
         XCTAssertTrue(compare.isEnabled)
         compare.tap()
@@ -43,6 +45,8 @@ final class PracticeSmokeTests: XCTestCase {
         XCTAssertFalse(compare.isEnabled)
         XCTAssertFalse(baseline.exists)
         XCTAssertFalse(research.exists)
+        reveal(token, in: app, upward: false)
+        XCTAssertEqual(token.value as? String, token.placeholderValue)
     }
 
     @MainActor
@@ -50,9 +54,17 @@ final class PracticeSmokeTests: XCTestCase {
                         file: StaticString = #filePath, line: UInt = #line) {
         for _ in 0..<8 {
             if element.exists && element.isHittable { return }
-            if upward { app.swipeUp() } else { app.swipeDown() }
+            // Keep gestures in the content area, away from the keyboard and system edges.
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: upward ? 0.62 : 0.28))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: upward ? 0.28 : 0.62))
+            start.press(forDuration: 0.05, thenDragTo: end)
         }
-        XCTAssertTrue(element.exists && element.isHittable, "Missing or inaccessible UI element",
-                      file: file, line: line)
+        if !element.exists || !element.isHittable {
+            let attachment = XCTAttachment(string: app.debugDescription)
+            attachment.name = "Accessibility hierarchy"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            XCTFail("Missing or inaccessible UI element: \(element)", file: file, line: line)
+        }
     }
 }

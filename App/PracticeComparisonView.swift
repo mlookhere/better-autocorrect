@@ -3,6 +3,8 @@ import SwiftUI
 
 struct PracticeComparisonView: View {
     @Environment(\.scenePhase) private var scenePhase
+    private enum Field: Hashable { case token, previous }
+    @FocusState private var focusedField: Field?
     @State private var token = ""
     @State private var previous = ""
     @State private var keep = false
@@ -20,10 +22,16 @@ struct PracticeComparisonView: View {
                 .autocorrectionDisabled()
                 .accessibilityLabel("Token to compare")
                 .accessibilityIdentifier("comparison.token")
+                .focused($focusedField, equals: .token)
+                .submitLabel(.done)
+                .onSubmit { focusedField = nil }
             TextField("Previous word (optional)", text: $previous)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .accessibilityLabel("Previous word")
+                .focused($focusedField, equals: .previous)
+                .submitLabel(.done)
+                .onSubmit { focusedField = nil }
             Toggle("Keep original in research", isOn: $keep)
             Button("Compare decisions", action: compare)
                 .accessibilityIdentifier("comparison.run")
@@ -94,6 +102,7 @@ struct PracticeComparisonView: View {
     }
 
     private func clear() {
+        focusedField = nil
         token = ""
         previous = ""
         keep = false
