@@ -28,3 +28,54 @@ jobs:
           extension=DerivedData/Build/Products/Debug-iphonesimulator/BetterAutocorrect.app/PlugIns/BetterKeyboard.appex
           test -d "$extension"
           test "$(plutil -extract NSExtension.NSExtensionAttributes.RequestsOpenAccess raw "$extension/Info.plist")" = false
+  ios-practice-smoke:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - run: xcodebuild -version
+      - run: command -v xcodegen || brew install xcodegen
+      - run: xcodegen generate
+      - name: Run actual simulator practice tests
+        run: |
+          xcrun simctl list devices available -j > simulators.json
+          udid="$(python3 - <<'PY'
+          import json, re
+          devices = json.load(open("simulators.json"))["devices"]
+          candidates = []
+          for runtime, entries in devices.items():
+              match = re.search(r'iOS-(\d+(?:-\d+)*)$', runtime)
+              if not match:
+                  continue
+              version = tuple(map(int, match.group(1).split("-")))
+              if version[0] < 18:
+                  continue
+              for device in entries:
+                  if device.get("isAvailable") and device["name"].startswith("iPhone"):
+                      candidates.append((version, device["name"], device["udid"]))
+          if not candidates:
+              raise SystemExit("No available iOS 18+ iPhone simulator")
+          print(max(candidates)[2])
+          PY
+          )"
+          xcrun simctl bootstatus "$udid" -b
+          xcodebuild -project BetterAutocorrect.xcodeproj -scheme BetterAutocorrect -configuration Debug \
+            -destination "platform=iOS Simulator,id=$udid" -parallel-testing-enabled NO \
+            -only-testing:BetterAutocorrectUITests -resultBundlePath PracticeSmoke.xcresult \
+            CODE_SIGNING_ALLOWED=NO test
+          xcrun xcresulttool get test-results summary --path PracticeSmoke.xcresult > practice-summary.json
+          cat practice-summary.json
+          python3 - <<'PY'
+          import json
+          report = json.load(open("practice-summary.json"))
+          assert report["totalTestCount"] == 3 and report["passedTests"] == 3
+          assert report["failedTests"] == 0 and report["skippedTests"] == 0
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-practice-smoke
+          path: |
+            PracticeSmoke.xcresult
+            practice-summary.json
+          if-no-files-found: error

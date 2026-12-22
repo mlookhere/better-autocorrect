@@ -16,3 +16,6 @@ Issue #98, supports physical gate #9. In the containing app, open Development pr
 Use the keyboard toolbar’s Done button to dismiss the keyboard, including numeric fields without a Return key. Dismissal preserves the entered values; Clear dismisses the keyboard and resets every field.
 
 Record the observed keyboard and synthetic expected/actual outcome, device/OS and build SHA. Do not record real credentials, document identifiers or private input. SwiftUI requests native field traits; verify actual host-proxy behavior on the device rather than inferring that a trait or callback was delivered. The second field tests switching; iOS document identity is not exposed by this screen. Repeat applicable scenarios in external hosts per docs/device-validation.md. No system-wide logging, network, persistence or runtime correction change. Simulator containing-app tests cannot close #9.
+
+## Simulator regression
+The containing-app test opens the screen, enters independent literal values in both ordinary fields and a numeric field, uses the Done toolbar, clears the form, and verifies all three exercised values reset. The existing two practice tests remain mandatory; require exactly three passing tests with no failures or skips. Other fields, scene lifecycle and actual extension/proxy behavior remain physical checks.

@@ -24,3 +24,7 @@ On a Mac with Xcode 16+ and XcodeGen: run `xcodegen generate`, open BetterAutoco
 
 ## Compact vocabulary practice import (M8h, #71)
 - Follow docs/compact-practice-import.md using the exact generated compiler folder. Validate picker, full notice, invalid/tampered files, reset and scene lifecycle, read-only comparison and unchanged keyboard. Record memory and latency on the device without real messages. #9 remains open.
+
+## Automated containing-app smoke (M10g, #96)
+- XCUITest runs the actual containing app on an available iOS 18+ iPhone simulator via Core CI's separate ios-practice-smoke job. It verifies literal practice input and the read-only comparison's disabled state, baseline result, unchanged typed token and reset. Require both tests to pass, with no skipped tests; retain the result bundle and summary. Run locally with XcodeGen and `xcodebuild test -scheme BetterAutocorrect -destination 'platform=iOS Simulator,id=<UDID>' -only-testing:BetterAutocorrectUITests`.
+- This does not activate or drive the third-party keyboard extension in Settings or another host. Simulator practice success cannot close #9 or prove document-proxy safety, device performance or release readiness. Existing core and extension build gates remain required.
