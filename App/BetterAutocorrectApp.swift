@@ -21,6 +21,7 @@ struct BetterAutocorrectApp: App {
                     }
                     Section("Development preview") {
                         Text("English QWERTY and conservative spelling only. Context ranking is available only in the authored research demo; live keyboard behavior is unchanged.")
+                        NavigationLink("Host safety validation") { HostTraitValidationView() }
                     }
                 }
                 .navigationTitle("Better Autocorrect")
