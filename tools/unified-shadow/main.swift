@@ -27,7 +27,10 @@ struct Report: Encodable {
 }
 let encoder = JSONEncoder()
 encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-if CommandLine.arguments == [CommandLine.arguments[0], "--targets"] {
+if CommandLine.arguments == [CommandLine.arguments[0], "--self-test"] {
+    try RealWordProbe.selfTest()
+    IncorrectSpaceProbe.selfTest()
+} else if CommandLine.arguments == [CommandLine.arguments[0], "--targets"] {
     print(String(decoding: try encoder.encode(ContractionRules.reviewedTargets.sorted()), as: UTF8.self))
 } else {
     guard CommandLine.arguments.count == 4 else { fatalError("expected pack directory, pack name, attestation snapshot") }
@@ -110,5 +113,20 @@ if CommandLine.arguments == [CommandLine.arguments[0], "--targets"] {
         let items = bootstrap.filter { $0.split == split }
         reports["bootstrap-" + split.rawValue] = evaluate(items, previous: items.map { _ in nil }, keep: items.map { _ in false })
     }
+    let index = try IndexedLexicon(entries: pack.entries.map { .init(word: $0.word, frequency: prior.count(for: $0.word)) })
+    let probe = RealWordProbe(index: index, pairCount: { context.count(previous: $0, word: $1) })
+    var realWordReports: [String: RealWordCounts] = [:]
+    for (key, path) in [("existing", "tools/contextual-ranking/fixtures.json"),
+                        ("paired-authored", "tools/unified-shadow/real-word-fixtures.json")] {
+        let fixtures = try JSONDecoder().decode([Fixture].self, from: read(path))
+        precondition(!fixtures.isEmpty)
+        var counts = RealWordCounts()
+        for fixture in fixtures { counts.record(fixture, probe: probe, domain: domain, protection: protection) }
+        counts.validate()
+        realWordReports[key] = counts
+    }
+    // Preserve the original report schema and emit separate aggregate evidence.
+    let output = try encoder.encode(realWordReports)
+    try output.write(to: URL(fileURLWithPath: name + "-real-word-report.json"))
     print(String(decoding: try encoder.encode(reports), as: UTF8.self))
 }
