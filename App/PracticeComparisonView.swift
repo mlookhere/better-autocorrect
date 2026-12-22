@@ -3,6 +3,8 @@ import SwiftUI
 
 struct PracticeComparisonView: View {
     @Environment(\.scenePhase) private var scenePhase
+    private enum Field: Hashable { case token, previous }
+    @FocusState private var focusedField: Field?
     @State private var token = ""
     @State private var previous = ""
     @State private var keep = false
@@ -19,12 +21,20 @@ struct PracticeComparisonView: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .accessibilityLabel("Token to compare")
+                .accessibilityIdentifier("comparison.token")
+                .focused($focusedField, equals: .token)
+                .submitLabel(.done)
+                .onSubmit { focusedField = nil }
             TextField("Previous word (optional)", text: $previous)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .accessibilityLabel("Previous word")
+                .focused($focusedField, equals: .previous)
+                .submitLabel(.done)
+                .onSubmit { focusedField = nil }
             Toggle("Keep original in research", isOn: $keep)
             Button("Compare decisions", action: compare)
+                .accessibilityIdentifier("comparison.run")
                 .disabled(token.isEmpty || token.utf8.count > 32 || previous.utf8.count > 32)
             if token.utf8.count > 32 || previous.utf8.count > 32 {
                 Text("Use at most 32 UTF-8 bytes per field.")
@@ -37,7 +47,9 @@ struct PracticeComparisonView: View {
             }
             if let result {
                 decisionRow("Baseline", result.baseline)
+                    .accessibilityIdentifier("comparison.baseline")
                 decisionRow("Hypothetical research", result.research)
+                    .accessibilityIdentifier("comparison.research")
                 LabeledContent("Research candidates", value: String(result.candidateTexts.count))
                 if !result.spellingSearchComplete {
                     Text("Search incomplete. Automatic research replacement is blocked.")
@@ -46,6 +58,7 @@ struct PracticeComparisonView: View {
                 }
             }
             Button("Clear comparison", role: .destructive, action: clear)
+                .accessibilityIdentifier("comparison.clear")
         }
         .onChange(of: token) { invalidate() }
         .onChange(of: previous) { invalidate() }
@@ -89,6 +102,7 @@ struct PracticeComparisonView: View {
     }
 
     private func clear() {
+        focusedField = nil
         token = ""
         previous = ""
         keep = false

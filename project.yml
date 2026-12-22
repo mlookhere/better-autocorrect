@@ -44,8 +44,24 @@ targets:
     dependencies:
       - package: Core
         product: AutocorrectCore
+  BetterAutocorrectUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - UITests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mlookhere.betterautocorrect.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: BetterAutocorrect
+    dependencies:
+      - target: BetterAutocorrect
 schemes:
   BetterAutocorrect:
     build:
       targets:
         BetterAutocorrect: all
+    test:
+      config: Debug
+      targets:
+        - BetterAutocorrectUITests

@@ -21,6 +21,8 @@ struct BetterAutocorrectApp: App {
                     }
                     Section("Development preview") {
                         Text("English QWERTY and conservative spelling only. Context ranking is available only in the authored research demo; live keyboard behavior is unchanged.")
+                        NavigationLink("Host safety validation") { HostTraitValidationView() }
+                            .accessibilityIdentifier("host.open")
                     }
                 }
                 .navigationTitle("Better Autocorrect")
@@ -35,5 +37,6 @@ private struct PracticeField: View {
         TextEditor(text: $text)
             .frame(minHeight: 130)
             .accessibilityLabel("Practice typing")
+            .accessibilityIdentifier("practice.editor")
     }
 }
