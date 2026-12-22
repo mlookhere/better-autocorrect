@@ -112,4 +112,50 @@ struct SafeEditingTests {
         }
         #expect(tracked.replacement(with: "the", separator: "\n", at: tracked.snapshot) == nil)
     }
+
+    @Test func observedHostRestrictionDiscardsWordEvenWhenSnapshotIsUnchanged() throws {
+        let tracked = try word()
+        var pending = PendingHostCorrection(word: tracked)
+        pending.synchronize(at: tracked.snapshot, allowsCorrection: true)
+        #expect(pending.word == tracked)
+        pending.synchronize(at: tracked.snapshot, allowsCorrection: false)
+        #expect(pending.word == nil)
+        pending.synchronize(at: tracked.snapshot, allowsCorrection: true)
+        #expect(pending.word == nil)
+    }
+
+    @Test func observedHostRestrictionDiscardsUndoEvenWhenSnapshotIsUnchanged() throws {
+        let tracked = try word()
+        let edit = try #require(tracked.replacement(with: "the", separator: " ", at: tracked.snapshot))
+        let corrected = state("hello the ")
+        let receipt = try #require(CorrectionReceipt(word: tracked, edit: edit, after: corrected))
+        var pending = PendingHostCorrection(receipt: receipt)
+        pending.synchronize(at: corrected, allowsCorrection: true)
+        #expect(pending.receipt?.undo(at: corrected) == TextEdit(deleteCount: 4, insert: "teh "))
+        pending.synchronize(at: corrected, allowsCorrection: false)
+        #expect(pending.receipt == nil)
+        pending.synchronize(at: corrected, allowsCorrection: true)
+        #expect(pending.receipt == nil)
+    }
+
+    @Test func pendingStateCannotReturnAfterObservedSnapshotChange() throws {
+        let tracked = try word()
+        let edit = try #require(tracked.replacement(with: "the", separator: " ", at: tracked.snapshot))
+        let corrected = state("hello the ")
+        let receipt = try #require(CorrectionReceipt(word: tracked, edit: edit, after: corrected))
+        for changed in [state("hello teh", selected: true), state("hello teh", id: UUID()),
+                        state("hello teh", after: "suffix")] {
+            var pending = PendingHostCorrection(word: tracked)
+            pending.synchronize(at: changed, allowsCorrection: true)
+            pending.synchronize(at: tracked.snapshot, allowsCorrection: true)
+            #expect(pending.word == nil)
+        }
+        for changed in [state("hello the ", selected: true), state("hello the ", id: UUID()),
+                        state("hello the ", after: "suffix")] {
+            var pending = PendingHostCorrection(receipt: receipt)
+            pending.synchronize(at: changed, allowsCorrection: true)
+            pending.synchronize(at: corrected, allowsCorrection: true)
+            #expect(pending.receipt == nil)
+        }
+    }
 }

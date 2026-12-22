@@ -6,8 +6,15 @@ final class KeyboardViewController: UIInputViewController {
     private let engine = EnglishBaseline.engine()
     private var sessionVocabulary = SessionVocabulary()
     private var supplementaryVocabulary = SupplementaryVocabulary()
-    private var word: TrackedWord?
-    private var receipt: CorrectionReceipt?
+    private var pending = PendingHostCorrection()
+    private var word: TrackedWord? {
+        get { pending.word }
+        set { pending.word = newValue }
+    }
+    private var receipt: CorrectionReceipt? {
+        get { pending.receipt }
+        set { pending.receipt = newValue }
+    }
     private var isApplyingEdit = false
     private var editInterrupted = false
     private var shifted = false
@@ -215,6 +222,7 @@ final class KeyboardViewController: UIInputViewController {
 
     private func synchronizeVocabulary(at current: DocumentSnapshot) {
         let allowed = allowsCorrection
+        pending.synchronize(at: current, allowsCorrection: allowed)
         sessionVocabulary.synchronize(documentID: current.id, allowsCorrection: allowed)
         supplementaryVocabulary.synchronize(documentID: current.id, allowsCorrection: allowed)
     }
@@ -260,12 +268,20 @@ final class KeyboardViewController: UIInputViewController {
 
     private func keepOriginal(_ tracked: TrackedWord) {
         let current = snapshot()
+        synchronizeVocabulary(at: current)
         guard allowsCorrection, word == tracked, current == tracked.snapshot,
-              current.atKnownWordEnd else { return }
+              current.atKnownWordEnd else { refreshSuggestions(); return }
         let offered = correctionDecision(for: tracked.token, at: current)
         insert(" ")
         sessionVocabulary.recordKeep(tracked, offered: offered, after: snapshot(),
                                      allowsCorrection: allowsCorrection)
+    }
+
+    private func selectCandidate(_ candidate: String, for tracked: TrackedWord) {
+        let current = snapshot()
+        synchronizeVocabulary(at: current)
+        guard word == tracked, current == tracked.snapshot else { refreshSuggestions(); return }
+        _ = apply(candidate)
     }
 
     @discardableResult
@@ -354,7 +370,7 @@ final class KeyboardViewController: UIInputViewController {
         let keepLabel = "Keep " + word.token + (candidates.isEmpty ? "" : " for this keyboard session")
         suggestions.addArrangedSubview(key(word.token, label: keepLabel) { [weak self] in self?.keepOriginal(word) })
         for candidate in candidates.prefix(2) {
-            suggestions.addArrangedSubview(key(candidate) { [weak self] in guard let self, self.word == word, self.snapshot() == word.snapshot else { return }; _ = self.apply(candidate) })
+            suggestions.addArrangedSubview(key(candidate) { [weak self] in self?.selectCandidate(candidate, for: word) })
         }
     }
 }
