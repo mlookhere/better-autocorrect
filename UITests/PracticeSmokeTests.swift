@@ -50,6 +50,55 @@ final class PracticeSmokeTests: XCTestCase {
     }
 
     @MainActor
+    func testHostValidationLiteralValuesAndClear() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        let open = app.descendants(matching: .any)["host.open"].firstMatch
+        reveal(open, in: app)
+        open.tap()
+        XCTAssertTrue(app.navigationBars["Host safety validation"].waitForExistence(timeout: 5))
+
+        let ordinary = app.textFields["host.ordinary"]
+        let second = app.textFields["host.second"]
+        let numeric = app.textFields["host.numeric"]
+        let done = app.buttons["host.dismiss"]
+
+        reveal(ordinary, in: app)
+        ordinary.tap()
+        ordinary.typeText("hello")
+        XCTAssertEqual(ordinary.value as? String, "hello")
+        XCTAssertTrue(done.waitForExistence(timeout: 5))
+        XCTAssertTrue(done.isHittable)
+        done.tap()
+
+        reveal(second, in: app)
+        second.tap()
+        second.typeText("world")
+        XCTAssertEqual(second.value as? String, "world")
+        XCTAssertTrue(done.waitForExistence(timeout: 5))
+        done.tap()
+        XCTAssertEqual(ordinary.value as? String, "hello")
+
+        reveal(numeric, in: app)
+        numeric.tap()
+        numeric.typeText("12345")
+        XCTAssertEqual(numeric.value as? String, "12345")
+        XCTAssertTrue(done.waitForExistence(timeout: 5))
+        XCTAssertTrue(done.isHittable)
+        done.tap()
+
+        let clear = app.buttons["host.clear"]
+        reveal(clear, in: app)
+        clear.tap()
+        for field in [numeric, second, ordinary] {
+            reveal(field, in: app, upward: false)
+            XCTAssertNotNil(field.placeholderValue)
+            XCTAssertEqual(field.value as? String, field.placeholderValue)
+        }
+    }
+
+    @MainActor
     private func reveal(_ element: XCUIElement, in app: XCUIApplication, upward: Bool = true,
                         file: StaticString = #filePath, line: UInt = #line) {
         for _ in 0..<8 {

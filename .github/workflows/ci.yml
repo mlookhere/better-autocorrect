@@ -68,7 +68,7 @@ jobs:
           python3 - <<'PY'
           import json
           report = json.load(open("practice-summary.json"))
-          assert report["totalTestCount"] == 2 and report["passedTests"] == 2
+          assert report["totalTestCount"] == 3 and report["passedTests"] == 3
           assert report["failedTests"] == 0 and report["skippedTests"] == 0
           PY
       - uses: actions/upload-artifact@v4
