@@ -4,6 +4,7 @@ import UIKit
 /// Synthetic manual host tests only. No input leaves this transient view.
 struct HostTraitValidationView: View {
     @Environment(\.scenePhase) private var scenePhase
+    @FocusState private var focusedField: String?
     @State private var ordinary = ""
     @State private var second = ""
     @State private var disabled = ""
@@ -32,11 +33,18 @@ struct HostTraitValidationView: View {
                 SecureField("Synthetic secure text", text: $secure)
                     .accessibilityLabel("Synthetic secure text")
                     .accessibilityIdentifier("host.secure")
+                    .focused($focusedField, equals: "secure")
             }
             Button("Clear all fields", role: .destructive, action: clear)
                 .accessibilityIdentifier("host.clear")
         }
         .navigationTitle("Host safety validation")
+        .toolbar {
+            ToolbarItem(placement: .keyboard) {
+                Button("Done") { focusedField = nil }
+                    .accessibilityIdentifier("host.dismiss")
+            }
+        }
         .onDisappear { clear() }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { clear() }
@@ -50,9 +58,11 @@ struct HostTraitValidationView: View {
             .textInputAutocapitalization(.never)
             .accessibilityLabel(title)
             .accessibilityIdentifier("host." + id)
+            .focused($focusedField, equals: id)
     }
 
     private func clear() {
+        focusedField = nil
         ordinary = ""
         second = ""
         disabled = ""
