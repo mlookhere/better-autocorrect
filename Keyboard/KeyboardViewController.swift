@@ -268,12 +268,20 @@ final class KeyboardViewController: UIInputViewController {
 
     private func keepOriginal(_ tracked: TrackedWord) {
         let current = snapshot()
+        synchronizeVocabulary(at: current)
         guard allowsCorrection, word == tracked, current == tracked.snapshot,
-              current.atKnownWordEnd else { return }
+              current.atKnownWordEnd else { refreshSuggestions(); return }
         let offered = correctionDecision(for: tracked.token, at: current)
         insert(" ")
         sessionVocabulary.recordKeep(tracked, offered: offered, after: snapshot(),
                                      allowsCorrection: allowsCorrection)
+    }
+
+    private func selectCandidate(_ candidate: String, for tracked: TrackedWord) {
+        let current = snapshot()
+        synchronizeVocabulary(at: current)
+        guard word == tracked, current == tracked.snapshot else { refreshSuggestions(); return }
+        _ = apply(candidate)
     }
 
     @discardableResult
@@ -362,7 +370,7 @@ final class KeyboardViewController: UIInputViewController {
         let keepLabel = "Keep " + word.token + (candidates.isEmpty ? "" : " for this keyboard session")
         suggestions.addArrangedSubview(key(word.token, label: keepLabel) { [weak self] in self?.keepOriginal(word) })
         for candidate in candidates.prefix(2) {
-            suggestions.addArrangedSubview(key(candidate) { [weak self] in guard let self, self.word == word, self.snapshot() == word.snapshot else { return }; _ = self.apply(candidate) })
+            suggestions.addArrangedSubview(key(candidate) { [weak self] in self?.selectCandidate(candidate, for: word) })
         }
     }
 }
