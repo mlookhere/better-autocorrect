@@ -6,8 +6,15 @@ final class KeyboardViewController: UIInputViewController {
     private let engine = EnglishBaseline.engine()
     private var sessionVocabulary = SessionVocabulary()
     private var supplementaryVocabulary = SupplementaryVocabulary()
-    private var word: TrackedWord?
-    private var receipt: CorrectionReceipt?
+    private var pending = PendingHostCorrection()
+    private var word: TrackedWord? {
+        get { pending.word }
+        set { pending.word = newValue }
+    }
+    private var receipt: CorrectionReceipt? {
+        get { pending.receipt }
+        set { pending.receipt = newValue }
+    }
     private var isApplyingEdit = false
     private var editInterrupted = false
     private var shifted = false
@@ -215,6 +222,7 @@ final class KeyboardViewController: UIInputViewController {
 
     private func synchronizeVocabulary(at current: DocumentSnapshot) {
         let allowed = allowsCorrection
+        pending.synchronize(at: current, allowsCorrection: allowed)
         sessionVocabulary.synchronize(documentID: current.id, allowsCorrection: allowed)
         supplementaryVocabulary.synchronize(documentID: current.id, allowsCorrection: allowed)
     }
