@@ -40,7 +40,7 @@ jobs:
             test "$(plutil -extract CFBundleSupportedPlatforms.0 raw "$bundle/Info.plist")" = iPhoneOS
             binary="$bundle/$(plutil -extract CFBundleExecutable raw "$bundle/Info.plist")"
             test -f "$binary"
-            xcrun lipo -verify_arch arm64 "$binary"
+            xcrun lipo "$binary" -verify_arch arm64
             xcrun vtool -show-build "$binary"
           done
           test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mlookhere.betterautocorrect
