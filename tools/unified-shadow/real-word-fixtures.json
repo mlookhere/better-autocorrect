@@ -1,0 +1,197 @@
+[
+  {
+    "category": "paired-error",
+    "previous": "the",
+    "typed": "night",
+    "intended": "light",
+    "protect": false
+  },
+  {
+    "category": "paired-clean",
+    "previous": "the",
+    "typed": "night",
+    "intended": "night",
+    "protect": false
+  },
+  {
+    "category": "paired-error",
+    "previous": "some",
+    "typed": "bred",
+    "intended": "bread",
+    "protect": false
+  },
+  {
+    "category": "paired-clean",
+    "previous": "some",
+    "typed": "bred",
+    "intended": "bred",
+    "protect": false
+  },
+  {
+    "category": "paired-error",
+    "previous": "the",
+    "typed": "map",
+    "intended": "mat",
+    "protect": false
+  },
+  {
+    "category": "paired-clean",
+    "previous": "the",
+    "typed": "map",
+    "intended": "map",
+    "protect": false
+  },
+  {
+    "category": "paired-error",
+    "previous": "you",
+    "typed": "letter",
+    "intended": "later",
+    "protect": false
+  },
+  {
+    "category": "paired-clean",
+    "previous": "you",
+    "typed": "letter",
+    "intended": "letter",
+    "protect": false
+  },
+  {
+    "category": "paired-error",
+    "previous": "a",
+    "typed": "form",
+    "intended": "from",
+    "protect": false
+  },
+  {
+    "category": "paired-clean",
+    "previous": "a",
+    "typed": "form",
+    "intended": "form",
+    "protect": false
+  },
+  {
+    "category": "paired-error",
+    "previous": "to",
+    "typed": "work",
+    "intended": "word",
+    "protect": false
+  },
+  {
+    "category": "paired-clean",
+    "previous": "to",
+    "typed": "work",
+    "intended": "work",
+    "protect": false
+  },
+  {
+    "category": "paired-error",
+    "previous": "your",
+    "typed": "hear",
+    "intended": "head",
+    "protect": false
+  },
+  {
+    "category": "paired-clean",
+    "previous": "your",
+    "typed": "hear",
+    "intended": "hear",
+    "protect": false
+  },
+  {
+    "category": "paired-error",
+    "previous": "the",
+    "typed": "read",
+    "intended": "road",
+    "protect": false
+  },
+  {
+    "category": "paired-clean",
+    "previous": "the",
+    "typed": "read",
+    "intended": "read",
+    "protect": false
+  },
+  {
+    "category": "paired-error",
+    "previous": "a",
+    "typed": "coat",
+    "intended": "boat",
+    "protect": false
+  },
+  {
+    "category": "paired-clean",
+    "previous": "a",
+    "typed": "coat",
+    "intended": "coat",
+    "protect": false
+  },
+  {
+    "category": "paired-error",
+    "previous": "the",
+    "typed": "pool",
+    "intended": "pole",
+    "protect": false
+  },
+  {
+    "category": "paired-clean",
+    "previous": "the",
+    "typed": "pool",
+    "intended": "pool",
+    "protect": false
+  },
+  {
+    "category": "paired-error",
+    "previous": "my",
+    "typed": "hear",
+    "intended": "heart",
+    "protect": false
+  },
+  {
+    "category": "paired-clean",
+    "previous": "my",
+    "typed": "hear",
+    "intended": "hear",
+    "protect": false
+  },
+  {
+    "category": "paired-error",
+    "previous": "the",
+    "typed": "food",
+    "intended": "foot",
+    "protect": false
+  },
+  {
+    "category": "paired-clean",
+    "previous": "the",
+    "typed": "food",
+    "intended": "food",
+    "protect": false
+  },
+  {
+    "category": "keep",
+    "previous": "the",
+    "typed": "night",
+    "intended": "night",
+    "protect": true
+  },
+  {
+    "category": "no-context",
+    "typed": "night",
+    "intended": "light",
+    "protect": false
+  },
+  {
+    "category": "case",
+    "previous": "the",
+    "typed": "Night",
+    "intended": "Night",
+    "protect": false
+  },
+  {
+    "category": "domain",
+    "previous": "the",
+    "typed": "async",
+    "intended": "async",
+    "protect": false
+  }
+]
