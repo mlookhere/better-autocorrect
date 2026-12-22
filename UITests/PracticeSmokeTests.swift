@@ -11,6 +11,25 @@ final class PracticeSmokeTests: XCTestCase {
         editor.tap()
         editor.typeText("hello")
         XCTAssertEqual(editor.value as? String, "hello")
+
+        let device = XCUIDevice.shared
+        defer { device.orientation = .portrait }
+        device.orientation = .landscapeLeft
+        let window = app.windows.firstMatch
+        let landscape = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            let frame = window.frame
+            return frame.width > frame.height
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [landscape], timeout: 5), .completed)
+        XCTAssertEqual(editor.value as? String, "hello")
+
+        device.orientation = .portrait
+        let portrait = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            let frame = window.frame
+            return frame.height > frame.width
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [portrait], timeout: 5), .completed)
+        XCTAssertEqual(editor.value as? String, "hello")
     }
 
     @MainActor
@@ -22,6 +41,8 @@ final class PracticeSmokeTests: XCTestCase {
         let compare = app.buttons["comparison.run"]
         let baseline = app.descendants(matching: .any)["comparison.baseline"].firstMatch
         let research = app.descendants(matching: .any)["comparison.research"].firstMatch
+        // Reach the comparison section before looking for its initially disabled button.
+        reveal(token, in: app)
         reveal(compare, in: app)
         XCTAssertFalse(compare.isEnabled)
         reveal(token, in: app, upward: false)
@@ -101,11 +122,13 @@ final class PracticeSmokeTests: XCTestCase {
     @MainActor
     private func reveal(_ element: XCUIElement, in app: XCUIApplication, upward: Bool = true,
                         file: StaticString = #filePath, line: UInt = #line) {
-        for _ in 0..<8 {
+        for attempt in 0..<8 {
             if element.exists && element.isHittable { return }
-            // Keep gestures in the content area, away from the keyboard and system edges.
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: upward ? 0.62 : 0.28))
-            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: upward ? 0.28 : 0.62))
+            // Avoid dragging through the nested practice TextEditor or switches.
+            // Alternate the form's outer content gutters, above the keyboard.
+            let x: CGFloat = attempt.isMultiple(of: 2) ? 0.92 : 0.08
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: upward ? 0.62 : 0.28))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: upward ? 0.28 : 0.62))
             start.press(forDuration: 0.05, thenDragTo: end)
         }
         if !element.exists || !element.isHittable {
