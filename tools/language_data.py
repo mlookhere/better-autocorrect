@@ -9,7 +9,9 @@ import json
 from pathlib import Path
 import re
 import unicodedata
+from urllib.error import HTTPError
 from urllib.request import urlopen
+from time import sleep
 
 MAX_DOWNLOAD = 32 * 1024 * 1024
 
@@ -17,8 +19,17 @@ def git_blob(data):
     return hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()
 
 def download(url, encoded=False):
-    with urlopen(url, timeout=90) as response:
-        data = response.read(MAX_DOWNLOAD + 1)
+    # Retry only transient HTTP responses; never retry malformed or changed data.
+    for attempt in range(3):
+        try:
+            with urlopen(url, timeout=90) as response:
+                data = response.read(MAX_DOWNLOAD + 1)
+            break
+        except HTTPError as error:
+            if error.code not in {429, 502, 503, 504} or attempt == 2:
+                raise
+            error.close()
+            sleep(2 ** attempt)
     if len(data) > MAX_DOWNLOAD:
         raise ValueError("download exceeds size limit")
     return base64.b64decode(b"".join(data.split()), validate=True) if encoded else data

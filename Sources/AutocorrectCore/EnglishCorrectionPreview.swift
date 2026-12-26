@@ -1,0 +1,105 @@
+import Foundation
+#if canImport(CryptoKit)
+import CryptoKit
+#endif
+
+/// Immutable, offline candidate preview. No method authorizes an automatic edit.
+/// Construct off the keyboard's main actor before using the preview in a UI.
+public struct EnglishCorrectionPreview: Sendable {
+    public enum ValidationError: Error, Equatable {
+        case missingOrChangedAsset(String), unsupportedDigest
+    }
+
+    private struct Asset {
+        let path: String
+        let bytes: Int
+        let blob: String
+    }
+
+    private static let assets = [
+        Asset(path: "fiction/unigrams.tsv", bytes: 150110, blob: "dc3122dfa8be4ba94e375a5fca425f013257914c"),
+        Asset(path: "fiction/bigrams.tsv", bytes: 82655, blob: "286570fd9f4724481e59a5b63abb04caead97aef"),
+        Asset(path: "validity/candidates.txt", bytes: 75831, blob: "289ef4a46a586b5c9b377f6a91761c91019eb5f5"),
+        Asset(path: "validity/protected-dialects.txt", bytes: 787974, blob: "a30ff71aa99685e6fb5a0615b8e7c3842c74c5c5"),
+        Asset(path: "fiction/NOTICE.md", bytes: 1296, blob: "a67b4cadf7d4496d26aa59060442a9256fcd2f85"),
+        Asset(path: "validity/Copyright", bytes: 7178, blob: "efca59787cec3cae06819a52eb8397a5ee81c8ac"),
+        Asset(path: "validity/NOTICE.md", bytes: 495, blob: "538b01e8bffa51fd6819c19eb0cb304004d3ee71")
+    ]
+
+    private let vocabulary: EnglishVocabulary
+    private let facade: UnifiedCandidateFacade
+
+    /// Validate the exact reviewed Git blob identities in a read-only app resource
+    /// directory, including notices. This is identity checking, not a signature.
+    public init(assetDirectory: URL) throws {
+        #if canImport(CryptoKit)
+        var data: [String: Data] = [:]
+        for asset in Self.assets {
+            let url = assetDirectory.appendingPathComponent(asset.path)
+            guard let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize,
+                  size == asset.bytes,
+                  let bytes = try? Data(contentsOf: url, options: .mappedIfSafe),
+                  bytes.count == asset.bytes else {
+                throw ValidationError.missingOrChangedAsset(asset.path)
+            }
+            var hash = Insecure.SHA1()
+            hash.update(data: Data("blob \(bytes.count)\0".utf8))
+            hash.update(data: bytes)
+            let digest = hash.finalize().map { String(format: "%02x", $0) }.joined()
+            guard digest == asset.blob else { throw ValidationError.missingOrChangedAsset(asset.path) }
+            data[asset.path] = bytes
+        }
+        func required(_ name: String) throws -> Data {
+            guard let value = data[name] else { throw ValidationError.missingOrChangedAsset(name) }
+            return value
+        }
+        let evidence = try EnglishFrequencyEvidence(unigrams: required("fiction/unigrams.tsv"),
+                                                    bigrams: required("fiction/bigrams.tsv"))
+        let vocabulary = try EnglishVocabulary(candidates: required("validity/candidates.txt"),
+                                               protection: required("validity/protected-dialects.txt"))
+        try self.init(evidence: evidence, vocabulary: vocabulary)
+        #else
+        throw ValidationError.unsupportedDigest
+        #endif
+    }
+
+    /// Format-only initializer for local tests. The public resource loader verifies pins.
+    init(evidence: EnglishFrequencyEvidence, vocabulary: EnglishVocabulary) throws {
+        self.vocabulary = vocabulary
+        facade = try evidence.candidateFacade(vocabulary: vocabulary,
+                                              contractions: .init(attestedTargets: []))
+    }
+
+    public func protects(_ token: String) -> Bool {
+        guard let lower = Self.normalized(token) else { return false }
+        return vocabulary.protected.contains(lower)
+    }
+
+    /// Even a research .replace is only a tap candidate here. Structural edits
+    /// and targets outside the attested spelling vocabulary are not offered.
+    public func suggestions(for token: String, previous: String? = nil,
+                            keep: Bool = false) -> [String] {
+        guard !keep, let lower = Self.normalized(token), lower.utf8.count >= 3,
+              !vocabulary.protected.contains(lower) else { return [] }
+        let result = facade.assess(lower, previous: previous.flatMap(Self.normalized))
+        let candidates: [String]
+        switch result.research {
+        case .preserve: return []
+        case .replace(let value): candidates = [value]
+        case .suggest(let values): candidates = values
+        }
+        let titleCase = token != lower
+        return candidates.filter { $0 != lower && vocabulary.candidates.contains($0) }
+            .prefix(2).map { titleCase ? $0.prefix(1).uppercased() + $0.dropFirst() : $0 }
+    }
+
+    private static func normalized(_ token: String) -> String? {
+        guard (1...32).contains(token.utf8.count),
+              token.utf8.allSatisfy({ (65...90).contains($0) || (97...122).contains($0) })
+        else { return nil }
+        let lower = token.lowercased()
+        guard token == lower || token == lower.prefix(1).uppercased() + lower.dropFirst()
+        else { return nil }
+        return lower
+    }
+}

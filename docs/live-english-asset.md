@@ -15,3 +15,25 @@ The pinned fiction/ESDB candidate assets in `data/live-english` provide 9,804 at
 ## First comparative evaluation
 
 The existing selective ITE job evaluates the pinned fiction/ESDB facade on the same transient word-only holdout as the earlier AOSP studies. This is a reused evaluation, not independent release evidence. No preceding word or attested contraction targets are supplied; do not claim contextual or contraction accuracy. The report compares the original bootstrap decisions with the unmodified research facade and includes observed precision, automatic recall, false clean replacements, top-two assistance, target vocabulary and retrieval coverage, protection and incomplete searches, paired gains/losses and ranking p95. No typed or intended words are exported, no thresholds are tuned here and the report cannot approve automatic behavior.
+
+## Runtime candidate preview boundary
+
+`EnglishCorrectionPreview` loads only the seven exact reviewed resource blobs, validates sizes and Git blob identities using CryptoKit, and constructs the existing typed facade. Missing or changed resources fail closed. The public API exposes protected-word membership and at most two attested spelling candidates; even a research replacement is returned only as an explicit-tap suggestion. No new automatic edit permission, structural edit, network access or persistence is introduced. The current keyboard is not yet wired to this adapter; resource packaging, off-main-actor preparation, host revalidation and physical performance tests remain required.
+
+## Observed comparison, 2026-12-26
+
+Exact evaluated head `957b12790ce8c4dad9569900dbe94142d55f64cd`, GitHub Actions run [52012894549](https://github.com/mlookhere/better-autocorrect/actions/runs/52012894549), job 160819167115, artifact [17936089963](https://github.com/mlookhere/better-autocorrect/actions/runs/52012894549/artifacts/17936089963). The reused ITE word-only set has 71,197 rows (64,606 errors, 6,591 clean); it is error-enriched and not a representative everyday typing rate.
+
+| Metric | Bootstrap | Expanded research |
+| --- | ---: | ---: |
+| Correct automatic | 70 | 11,997 |
+| Wrong automatic (including clean) | 5 | 1,067 |
+| Automatic precision | 93.33% | 91.83% |
+| Automatic recall on error rows | 0.108% | 18.569% |
+| Assisted top two | 11,477 | 31,451 |
+| False clean replacements | 0 | 19 |
+| False clean per 100 | 0 | 0.2883 |
+
+Expanded p95 on Linux: 563.288 microseconds (not device latency). Target in candidate vocabulary: 57,014/64,606; target present in reported candidate texts: 39,062/64,606 (not raw retrieval recall, because the facade reports ranked/structural candidates); protected errors 12,192; incomplete searches 1,083. Correct-auto paired gains 11,966, losses 39. The existing policy makes 703 incorrect automatic decisions on complex ground-truth errors; 236 wrong on substitution errors, 77 missing, 22 transposition, 10 extra, 19 clean. Do not use ground-truth category as an inference feature. The observed 97.83% substitution precision is also below 98%. No context or contraction accuracy was evaluated.
+
+The expanded policy fails both quality targets (98% precision, <=0.2 false clean per 100); it must not be promoted. Next train candidate-observable confidence and ambiguity handling using only participant-disjoint training data, without changing the held-out evaluation or tuning on this report. Evaluate actual emitted typing from an independently qualified source before enabling expanded automatic replacement. Preserve baseline behavior and verified host mutation rules. Tap-only preview may be developed separately and is not a release claim.
