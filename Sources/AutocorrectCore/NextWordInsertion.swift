@@ -1,0 +1,36 @@
+import Foundation
+
+/// A separate, insertion-only path for an explicitly tapped next word.
+/// It never deletes existing text, edits an unverified suffix, or inserts automatically.
+public enum NextWordInsertion {
+    public static func previousToken(at current: DocumentSnapshot) -> String? {
+        guard !current.hasSelection, current.hasText, current.after == "",
+              let before = current.before, before.last == " " else { return nil }
+        let prefix = before.dropLast()
+        guard let last = prefix.last, !last.isWhitespace else { return nil }
+        let token = String(prefix.split(whereSeparator: \.isWhitespace).last ?? "")
+        guard valid(token) else { return nil }
+        return token
+    }
+
+    public static func perform(_ candidate: String, offered: [String], at initial: DocumentSnapshot,
+                               snapshot: () -> DocumentSnapshot, allowsCorrection: () -> Bool,
+                               insertText: (String) -> Void) -> VerifiedHostEdit.Outcome {
+        guard previousToken(at: initial) != nil, let before = initial.before,
+              valid(candidate), candidate == candidate.lowercased(),
+              offered.prefix(3).contains(candidate), allowsCorrection(), snapshot() == initial
+        else { return .notStarted }
+        let text = candidate + " "
+        insertText(text)
+        let final = snapshot()
+        guard allowsCorrection(), final.id == initial.id, !final.hasSelection,
+              final.hasText, final.after == initial.after, final.before == before + text
+        else { return .interrupted }
+        return .completed(final)
+    }
+
+    private static func valid(_ word: String) -> Bool {
+        (1...32).contains(word.utf8.count) &&
+            word.utf8.allSatisfy { (65...90).contains($0) || (97...122).contains($0) }
+    }
+}

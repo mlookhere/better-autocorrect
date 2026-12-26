@@ -368,6 +368,27 @@ final class KeyboardViewController: UIInputViewController {
         refreshSuggestions()
     }
 
+    private func nextWords(at current: DocumentSnapshot) -> [String] {
+        guard allowsCorrection, let previous = NextWordInsertion.previousToken(at: current)
+        else { return [] }
+        return expandedPreview?.nextWords(after: previous) ?? []
+    }
+
+    private func selectNextWord(_ candidate: String, at initial: DocumentSnapshot) {
+        let current = snapshot()
+        synchronizeVocabulary(at: current)
+        guard current == initial, word == nil, receipt == nil, !editInterrupted
+        else { refreshSuggestions(); return }
+        let offered = nextWords(at: current)
+        isApplyingEdit = true
+        let outcome = NextWordInsertion.perform(candidate, offered: offered, at: current,
+            snapshot: snapshot, allowsCorrection: { self.allowsCorrection },
+            insertText: { self.textDocumentProxy.insertText($0) })
+        isApplyingEdit = false
+        editInterrupted = outcome == .interrupted
+        refreshSuggestions()
+    }
+
     private func refreshSuggestions() {
         clear(suggestions)
         let current = snapshot()
@@ -397,6 +418,11 @@ final class KeyboardViewController: UIInputViewController {
             case .enabled: title = "Clear iOS vocabulary"
             }
             suggestions.addArrangedSubview(key(title) { [weak self] in self?.toggleSupplementaryVocabulary() })
+            for candidate in nextWords(at: current).prefix(2) {
+                suggestions.addArrangedSubview(key(candidate) { [weak self] in
+                    self?.selectNextWord(candidate, at: current)
+                })
+            }
             return
         }
         let candidates = LiveSuggestionPolicy.alternatives(offeredDecision(for: word, at: current))

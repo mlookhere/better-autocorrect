@@ -101,6 +101,23 @@ public struct BigramContext: Sendable {
         histories[previous]?.counts[word] ?? 0
     }
 
+    /// Explicit next-word candidates from observed adjacent counts. Missing
+    /// history produces no prediction; lexical ties are deterministic.
+    public func nextWords(previous: String, allowed: Set<String>, limit: Int = 3) -> [String] {
+        guard (1...3).contains(limit), let history = histories[previous] else { return [] }
+        var best: [(word: String, count: UInt64)] = []
+        for (word, count) in history.counts where count > 0 && allowed.contains(word) {
+            let index = best.firstIndex {
+                count > $0.count || (count == $0.count && word < $0.word)
+            } ?? best.endIndex
+            if index < limit {
+                best.insert((word, count), at: index)
+                if best.count > limit { best.removeLast() }
+            }
+        }
+        return best.map(\.word)
+    }
+
     /// Log-lift of an observed pair relative to a compatible unigram prior.
     /// Backoff weight 100 and cap 4 are research hypotheses, not learned parameters.
     /// Positive-only evidence avoids punishing words missing from the pruned source.

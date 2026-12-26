@@ -28,6 +28,7 @@ public struct EnglishCorrectionPreview: Sendable {
 
     private let vocabulary: EnglishVocabulary
     private let facade: UnifiedCandidateFacade
+    private let context: BigramContext
 
     /// Validate the exact reviewed Git blob identities in a read-only app resource
     /// directory, including notices. This is identity checking, not a signature.
@@ -66,6 +67,7 @@ public struct EnglishCorrectionPreview: Sendable {
     /// Format-only initializer for local tests. The public resource loader verifies pins.
     init(evidence: EnglishFrequencyEvidence, vocabulary: EnglishVocabulary) throws {
         self.vocabulary = vocabulary
+        context = evidence.context
         facade = try evidence.candidateFacade(vocabulary: vocabulary,
                                               contractions: .init(attestedTargets: []))
     }
@@ -91,6 +93,13 @@ public struct EnglishCorrectionPreview: Sendable {
         let titleCase = token != lower
         return candidates.filter { $0 != lower && vocabulary.candidates.contains($0) }
             .prefix(2).map { titleCase ? $0.prefix(1).uppercased() + $0.dropFirst() : $0 }
+    }
+
+    /// Tap-only predictions. Never insert text or authorize a correction.
+    public func nextWords(after token: String) -> [String] {
+        guard let lower = Self.normalized(token), vocabulary.protected.contains(lower)
+        else { return [] }
+        return context.nextWords(previous: lower, allowed: vocabulary.candidates)
     }
 
     private static func normalized(_ token: String) -> String? {

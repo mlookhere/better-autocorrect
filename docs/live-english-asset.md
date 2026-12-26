@@ -53,3 +53,11 @@ Run 52014345822, job 160823797095, exact head cb53c44bf5865a49fe756c428419952dac
 ## Learned confidence comparison
 
 The fixed grid failed the training screen. A second offline experiment uses a fixed 13-feature logistic veto on existing complete consensus replacements (margins, raw error cost, length, candidate edit shape, endpoint agreement, candidate count and baseline agreement). Intended text is a label only. Five inner folds are assigned by a separate deterministic hash of participant ID, solely within the original training partition. Only a fold number travels with transient training rows; no participant IDs or raw words are uploaded. Fit on four folds, score the fifth, aggregate predictions once per eligible replacement; fixed thresholds 0.98/0.99/0.995 and existing Wilson/minimum-count screen. No model is exported or activated; scores are not calibrated probabilities. The original 48-rule report is preserved under grid, the learned report under learned. No held-out fitting, no change to correction decisions or automatic approval. Missing training classes or fold data cannot qualify.
+
+## Learned confidence result
+
+Exact head d562a3c7b71c798298bc89439abf4db2d3e7bde8, run 52015623600 job 160827875326, aggregate artifact 17938566187. Downloaded ZIP CRC and JSON verified. Five training folds contain 6,697/6,463/6,563/6,453/6,592 rows. All 6,054 eligible replacements scored, zero unscored. No proposal reached any fixed cutoff 0.98/0.99/0.995; zero automatic opportunities, no qualifying rule. Grid selected=null. Holdout counts unchanged (11,997 correct auto, 1,067 wrong, 19 false clean), Linux p95 433.793 microseconds. No policy promoted; these are negative research results, not calibrated probabilities or independent validation.
+
+## Next-word prediction
+
+The existing immutable bigram histories expose at most three observed continuations, ordered by descending count and deterministic lexical tie-break, restricted to the attested candidate vocabulary. The preview rejects unknown/unsupported context and provides no fallback guessing or automatic insertion. No new asset, separate index, network access, or typing history. Host insertion integration and actual predictive accuracy evaluation remain separate.
