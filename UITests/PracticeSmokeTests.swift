@@ -56,7 +56,8 @@ final class PracticeSmokeTests: XCTestCase {
         reveal(baseline, in: app)
         XCTAssertTrue(baseline.label.contains("Would replace: the"))
         reveal(research, in: app)
-        XCTAssertTrue(research.label.contains("Expanded alternatives (tap only)"))
+        XCTAssertTrue(research.label.contains("Draft keyboard decision"))
+        XCTAssertTrue(research.label.contains("Would replace: the"))
         reveal(token, in: app, upward: false)
         XCTAssertEqual(token.value as? String, "teh")
         let clear = app.buttons["comparison.clear"]
@@ -77,6 +78,8 @@ final class PracticeSmokeTests: XCTestCase {
         let protection = app.descendants(matching: .any)["comparison.protection"].firstMatch
         reveal(protection, in: app)
         XCTAssertTrue(protection.label.contains("Protected"))
+        reveal(research, in: app, upward: false)
+        XCTAssertTrue(research.label.contains("Preserve original"))
     }
 
     @MainActor

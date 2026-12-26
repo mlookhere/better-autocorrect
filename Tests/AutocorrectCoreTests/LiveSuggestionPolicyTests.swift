@@ -15,6 +15,19 @@ struct LiveSuggestionPolicyTests {
             token: "teh", protected: false) == .suggest(["The", "then"]))
     }
 
+    @Test func draftProjectionMatchesReviewedPrecedenceAndKeep() {
+        #expect(LiveSuggestionPolicy.draftDecision(baseline: .replace("the"), expanded: ["then"],
+            token: "teh", protected: true) == .replace("the"))
+        #expect(LiveSuggestionPolicy.draftDecision(baseline: .replace("the"), expanded: ["then"],
+            token: "teh", protected: false, keep: true) == .preserve)
+        #expect(LiveSuggestionPolicy.draftDecision(baseline: .suggest(["color"]), expanded: ["color"],
+            token: "colour", protected: true) == .preserve)
+        #expect(LiveSuggestionPolicy.draftDecision(baseline: .suggest(["then", "there"]), expanded: ["the"],
+            token: "thx", protected: false) == .suggest(["the", "then"]))
+        #expect(LiveSuggestionPolicy.draftDecision(baseline: .preserve, expanded: ["the"],
+            token: "thx", protected: false, keep: true) == .preserve)
+    }
+
     @Test func protectedInputNeverOffersAlternatives() {
         #expect(LiveSuggestionPolicy.decision(baseline: .suggest(["color"]),
             expanded: ["color"], token: "colour", protected: true) == .preserve)

@@ -18,14 +18,14 @@ struct PracticeComparisonView: View {
 
     private struct Result {
         let baseline: CorrectionDecision
-        let suggestions: [String]
+        let draft: CorrectionDecision
         let protected: Bool
         let nextWords: [String]
     }
 
     var body: some View {
         Section("Offline keyboard comparison") {
-            Text("Compare the reviewed baseline with the actual bundled English dictionary. Expanded alternatives are tap-only; this screen never edits your input. Native and session vocabulary are not simulated.")
+            Text("Compare the reviewed baseline with the draft keyboard's combined word-only policy. Expanded alternatives are tap-only. This screen never edits your input or simulates host restrictions or native vocabulary.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             TextField("Exact token (e.g. teh, definately)", text: $token)
@@ -62,8 +62,7 @@ struct PracticeComparisonView: View {
             if let result {
                 decisionRow("Baseline", description(result.baseline))
                     .accessibilityIdentifier("comparison.baseline")
-                decisionRow("Expanded alternatives (tap only)",
-                    result.suggestions.isEmpty ? "No alternative" : result.suggestions.joined(separator: " · "))
+                decisionRow("Draft keyboard decision", description(result.draft))
                     .accessibilityIdentifier("comparison.research")
                 LabeledContent("Dictionary protection", value: result.protected ? "Protected" : "Not listed")
                     .accessibilityElement(children: .combine)
@@ -98,7 +97,7 @@ struct PracticeComparisonView: View {
     private func description(_ decision: CorrectionDecision) -> String {
         switch decision {
         case .preserve: "Preserve original"
-        case .suggest(let values): "Suggest: " + values.joined(separator: " · ")
+        case .suggest(let values): "Tap-only: " + values.joined(separator: " · ")
         case .replace(let value): "Would replace: " + value
         }
     }
@@ -132,10 +131,18 @@ struct PracticeComparisonView: View {
     }
 
     private func show(_ engine: EnglishCorrectionPreview) {
-        result = Result(baseline: baseline.decision(for: token),
-                        suggestions: engine.suggestions(for: token,
-                            previous: previous.isEmpty ? nil : previous, keep: keep),
-                        protected: engine.protects(token),
+        let reviewed = baseline.decision(for: token)
+        let protected = baseline.recognizes(token) || baseline.protects(token) || engine.protects(token)
+        let expanded: [String]
+        if case .replace = reviewed {
+            expanded = []
+        } else {
+            expanded = protected || keep ? [] : engine.suggestions(for: token,
+                previous: previous.isEmpty ? nil : previous)
+        }
+        let draft = LiveSuggestionPolicy.draftDecision(baseline: reviewed, expanded: expanded,
+            token: token, protected: protected, keep: keep)
+        result = Result(baseline: reviewed, draft: draft, protected: protected,
                         nextWords: Array(engine.nextWords(after: token).prefix(2)))
     }
 

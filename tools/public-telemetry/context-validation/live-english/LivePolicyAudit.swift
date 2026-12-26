@@ -27,8 +27,8 @@ struct LivePolicyAudit: Encodable {
             let alternatives = protected ? [] : EnglishCorrectionPreview.tapAlternatives(
                 from: assessment.research, normalizedToken: event.typed, titleCase: false,
                 allowed: vocabulary.candidates)
-            live = LiveSuggestionPolicy.decision(baseline: old, expanded: alternatives,
-                                                token: event.typed, protected: protected)
+            live = LiveSuggestionPolicy.draftDecision(baseline: old, expanded: alternatives,
+                                                     token: event.typed, protected: protected)
         }
         // An automatic decision must be byte-for-byte identical to the frozen baseline.
         if case .replace = live { precondition(live == old) }

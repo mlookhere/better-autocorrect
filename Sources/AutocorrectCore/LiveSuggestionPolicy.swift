@@ -16,6 +16,16 @@ public enum LiveSuggestionPolicy {
         return values.isEmpty ? .preserve : .suggest(Array(values))
     }
 
+    /// Word-only projection of the draft keyboard. Reviewed automatic decisions
+    /// take precedence over expanded dictionary protection; explicit Keep vetoes all.
+    /// Host eligibility and actual edits remain the caller's responsibility.
+    public static func draftDecision(baseline: CorrectionDecision, expanded: [String],
+                                     token: String, protected: Bool, keep: Bool = false) -> CorrectionDecision {
+        guard !keep else { return .preserve }
+        if case .replace = baseline { return baseline }
+        return decision(baseline: baseline, expanded: expanded, token: token, protected: protected)
+    }
+
     public static func alternatives(_ decision: CorrectionDecision) -> [String] {
         switch decision {
         case .preserve: []
