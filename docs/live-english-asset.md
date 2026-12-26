@@ -61,3 +61,7 @@ Exact head d562a3c7b71c798298bc89439abf4db2d3e7bde8, run 52015623600 job 1608278
 ## Next-word prediction
 
 The existing immutable bigram histories expose at most three observed continuations, ordered by descending count and deterministic lexical tie-break, restricted to the attested candidate vocabulary. The preview rejects unknown/unsupported context and provides no fallback guessing or automatic insertion. No new asset, separate index, network access, or typing history. Host insertion integration and actual predictive accuracy evaluation remain separate.
+
+## Cross-corpus prediction audit
+
+The asset workflow compares fixed Fiction count-order predictions with separate Tatoeba CC0 repeated adjacent pairs; the Python mirror uses the same bounded three choices, attested targets, protected context and lexical tie break as the Swift preview. Reports occurrence-weighted top-one/two/three hits, offering coverage, matched-context global-frequency baseline, and a conservative lower bound over all observed pairs (including omitted singleton/pruned pairs). Top-two reflects the actual UI. This is an aggregate cross-corpus diagnostic, not independent mobile validation: source overlap is unmeasured, the discovery archive is mutable, case and punctuation are normalized, and raw host behavior is not represented. No tuning or automatic approval.
