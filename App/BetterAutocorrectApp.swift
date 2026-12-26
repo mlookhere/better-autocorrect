@@ -20,7 +20,7 @@ struct BetterAutocorrectApp: App {
                         Text("Optional iOS vocabulary protection uses system-supplied input words, which may include names and shortcut triggers. It only prevents corrections, never expands shortcuts. Enable or clear it in the idle suggestion bar; it resets when the document or keyboard session changes.")
                     }
                     Section("Development preview") {
-                        Text("English QWERTY and conservative spelling only. Context ranking is available only in the authored research demo; live keyboard behavior is unchanged.")
+                        Text("English QWERTY with offline spelling and next-word suggestions. Automatic replacements remain limited to the reviewed baseline.")
                         NavigationLink("Host safety validation") { HostTraitValidationView() }
                             .accessibilityIdentifier("host.open")
                     }
