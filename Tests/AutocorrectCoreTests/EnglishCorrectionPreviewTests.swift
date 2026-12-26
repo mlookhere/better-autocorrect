@@ -29,6 +29,16 @@ struct EnglishCorrectionPreviewTests {
         #expect(engine.suggestions(for: "teh", keep: true).isEmpty)
     }
 
+    @Test func tapProjectionRejectsStructuralAndUnattestedCandidates() {
+        let allowed: Set<String> = ["the", "then", "there", "teh"]
+        #expect(EnglishCorrectionPreview.tapAlternatives(from: .suggest(["teh", "do not", "x", "the", "then", "there"]),
+            normalizedToken: "teh", titleCase: false, allowed: allowed) == ["the", "then"])
+        #expect(EnglishCorrectionPreview.tapAlternatives(from: .replace("the"),
+            normalizedToken: "teh", titleCase: true, allowed: allowed) == ["The"])
+        #expect(EnglishCorrectionPreview.tapAlternatives(from: .preserve,
+            normalizedToken: "teh", titleCase: false, allowed: allowed).isEmpty)
+    }
+
     #if canImport(CryptoKit)
     @Test func actualReviewedResourcesLoad() throws {
         let root = URL(fileURLWithPath: #filePath)

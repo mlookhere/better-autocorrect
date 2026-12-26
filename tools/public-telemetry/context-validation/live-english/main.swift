@@ -63,6 +63,7 @@ struct Report: Encodable {
     let contractionTargetsAttested = false
     let baseline: Summary
     let expanded: Summary
+    let draftLiveWordOnly: LivePolicyAudit
     let categories: [String: Summary]
     let candidateVocabulary: Int
     let preservationVocabulary: Int
@@ -100,6 +101,7 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
     ConfidenceTraining.selfTest()
     LearnedConfidence.selfTest()
     PairConfidence.selfTest()
+    try LivePolicyAudit.selfTest()
     exit(0)
 }
 let trainingOnly = CommandLine.arguments.count == 4 && CommandLine.arguments[3] == "--train"
@@ -124,6 +126,8 @@ var training = ConfidenceTraining()
 var learned = LearnedConfidence()
 var pairConfidence = PairConfidence()
 var baseline = Metrics(), expanded = Metrics(), categories: [String: Metrics] = [:]
+let liveBaseline = EnglishBaseline.engine()
+var liveAudit = LivePolicyAudit()
 var targetInVocabulary = 0, targetRetrieved = 0, protectedErrors = 0, incomplete = 0
 var gains = 0, losses = 0
 var times: [Double] = []
@@ -147,6 +151,7 @@ for row in rows {
     times.append(Double(elapsed.seconds) * 1e6 + Double(elapsed.attoseconds) / 1e12)
     baseline.record(event, result.baseline)
     expanded.record(event, result.research)
+    liveAudit.record(event, baseline: liveBaseline, assessment: result, vocabulary: vocabulary)
     categories[event.category, default: Metrics()].record(event, result.research)
     if !result.spellingSearchComplete { incomplete += 1 }
     if event.typed != event.intended {
@@ -172,6 +177,7 @@ if trainingOnly {
 }
 times.sort()
 let report = Report(baseline: Summary(baseline), expanded: Summary(expanded),
+    draftLiveWordOnly: liveAudit,
     categories: categories.mapValues(Summary.init), candidateVocabulary: vocabulary.candidates.count,
     preservationVocabulary: vocabulary.protected.count, targetInVocabulary: targetInVocabulary,
     targetRetrieved: targetRetrieved, protectedErrors: protectedErrors, incompleteSearches: incomplete,

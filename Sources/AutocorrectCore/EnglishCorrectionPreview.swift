@@ -84,14 +84,16 @@ public struct EnglishCorrectionPreview: Sendable {
         guard !keep, let lower = Self.normalized(token), lower.utf8.count >= 3,
               !vocabulary.protected.contains(lower) else { return [] }
         let result = facade.assess(lower, previous: previous.flatMap(Self.normalized))
-        let candidates: [String]
-        switch result.research {
-        case .preserve: return []
-        case .replace(let value): candidates = [value]
-        case .suggest(let values): candidates = values
-        }
-        let titleCase = token != lower
-        return candidates.filter { $0 != lower && vocabulary.candidates.contains($0) }
+        return Self.tapAlternatives(from: result.research, normalizedToken: lower,
+                                    titleCase: token != lower, allowed: vocabulary.candidates)
+    }
+
+    /// Shared by the keyboard preview and the word-only evaluation. The caller
+    /// must enforce token eligibility and protection before assessing the word.
+    static func tapAlternatives(from decision: CorrectionDecision, normalizedToken: String,
+                                titleCase: Bool, allowed: Set<String>) -> [String] {
+        let candidates = LiveSuggestionPolicy.alternatives(decision)
+        return candidates.filter { $0 != normalizedToken && allowed.contains($0) }
             .prefix(2).map { titleCase ? $0.prefix(1).uppercased() + $0.dropFirst() : $0 }
     }
 
