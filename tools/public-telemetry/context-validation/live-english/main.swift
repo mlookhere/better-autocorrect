@@ -1,0 +1,155 @@
+import Foundation
+
+// Reused ITE holdout comparison only. Never authorizes a live correction.
+struct Event: Decodable {
+    let typed: String
+    let intended: String
+    let category: String
+}
+
+struct Metrics: Encodable {
+    var cases = 0, errors = 0, clean = 0
+    var automatic = 0, correctAutomatic = 0, wrongAutomatic = 0, falseClean = 0
+    var assistedTopTwo = 0, cleanSuggestions = 0
+
+    mutating func record(_ event: Event, _ decision: CorrectionDecision) {
+        cases += 1
+        let error = event.typed != event.intended
+        if error { errors += 1 } else { clean += 1 }
+        switch decision {
+        case .preserve: break
+        case .replace(let word):
+            guard word != event.typed else { return }
+            automatic += 1
+            if error && word == event.intended {
+                correctAutomatic += 1
+                assistedTopTwo += 1
+            } else {
+                wrongAutomatic += 1
+                if !error { falseClean += 1 }
+            }
+        case .suggest(let words):
+            if error && words.prefix(2).contains(event.intended) { assistedTopTwo += 1 }
+            if !error && words.contains(where: { $0 != event.typed }) { cleanSuggestions += 1 }
+        }
+    }
+
+    var precision: Double? { automatic == 0 ? nil : Double(correctAutomatic) / Double(automatic) }
+    var recall: Double? { errors == 0 ? nil : Double(correctAutomatic) / Double(errors) }
+    var falseCleanPer100: Double? { clean == 0 ? nil : 100 * Double(falseClean) / Double(clean) }
+}
+
+struct Summary: Encodable {
+    let metrics: Metrics
+    let automaticPrecision: Double?
+    let automaticRecall: Double?
+    let falseCleanPer100: Double?
+
+    init(_ metrics: Metrics) {
+        self.metrics = metrics
+        automaticPrecision = metrics.precision
+        automaticRecall = metrics.recall
+        falseCleanPer100 = metrics.falseCleanPer100
+    }
+}
+
+struct Report: Encodable {
+    let evaluation = "reused-ite-holdout-word-only"
+    let independent = false
+    let automaticApproved = false
+    let precedingContextAvailable = false
+    let contractionTargetsAttested = false
+    let baseline: Summary
+    let expanded: Summary
+    let categories: [String: Summary]
+    let candidateVocabulary: Int
+    let preservationVocabulary: Int
+    let targetInVocabulary: Int
+    let targetRetrieved: Int
+    let protectedErrors: Int
+    let incompleteSearches: Int
+    let pairedCorrectGains: Int
+    let pairedCorrectLosses: Int
+    let p95Microseconds: Double
+}
+
+func valid(_ token: String) -> Bool {
+    (1...32).contains(token.utf8.count) && token.utf8.allSatisfy { (97...122).contains($0) }
+}
+
+func isCorrectReplacement(_ decision: CorrectionDecision, event: Event) -> Bool {
+    event.typed != event.intended && decision == .replace(event.intended)
+}
+
+func selfTest() {
+    var m = Metrics()
+    m.record(Event(typed: "teh", intended: "the", category: "error"), .replace("the"))
+    m.record(Event(typed: "cat", intended: "cat", category: "clean"), .replace("cut"))
+    m.record(Event(typed: "adn", intended: "and", category: "error"), .suggest(["and"]))
+    m.record(Event(typed: "dog", intended: "dog", category: "clean"), .preserve)
+    precondition(m.cases == 4 && m.automatic == 2 && m.correctAutomatic == 1)
+    precondition(m.wrongAutomatic == 1 && m.falseClean == 1 && m.assistedTopTwo == 2)
+    precondition(m.precision == 0.5 && m.recall == 0.5 && m.falseCleanPer100 == 50)
+    precondition(Metrics().precision == nil && Metrics().recall == nil && Metrics().falseCleanPer100 == nil)
+}
+
+if CommandLine.arguments.dropFirst() == ["--self-test"] {
+    selfTest()
+    exit(0)
+}
+guard CommandLine.arguments.count == 3 else { fatalError("expected transient events and asset directory") }
+let root = URL(fileURLWithPath: CommandLine.arguments[2], isDirectory: true)
+func asset(_ name: String) throws -> Data { try Data(contentsOf: root.appendingPathComponent(name)) }
+
+let evidence = try EnglishFrequencyEvidence(unigrams: asset("fiction/unigrams.tsv"),
+                                             bigrams: asset("fiction/bigrams.tsv"))
+let vocabulary = try EnglishVocabulary(candidates: asset("validity/candidates.txt"),
+                                      protection: asset("validity/protected-dialects.txt"))
+let engine = try evidence.candidateFacade(vocabulary: vocabulary,
+                                         contractions: .init(attestedTargets: []))
+let raw = try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))
+guard raw.count <= 20 * 1024 * 1024, let text = String(data: raw, encoding: .utf8)
+else { fatalError("invalid transient benchmark") }
+let rows = text.split(separator: "\n")
+guard (1...100_000).contains(rows.count) else { fatalError("invalid event count") }
+let decoder = JSONDecoder()
+let clock = ContinuousClock()
+var baseline = Metrics(), expanded = Metrics(), categories: [String: Metrics] = [:]
+var targetInVocabulary = 0, targetRetrieved = 0, protectedErrors = 0, incomplete = 0
+var gains = 0, losses = 0
+var times: [Double] = []
+times.reserveCapacity(rows.count)
+for row in rows {
+    let event = try decoder.decode(Event.self, from: Data(row.utf8))
+    guard valid(event.typed), event.typed.utf8.count >= 3, valid(event.intended),
+          (1...40).contains(event.category.utf8.count),
+          event.category.utf8.allSatisfy({ (97...122).contains($0) || (48...57).contains($0) || $0 == 95 || $0 == 45 })
+    else { fatalError("unsupported benchmark row") }
+    let start = clock.now
+    let result = engine.assess(event.typed)
+    let elapsed = start.duration(to: clock.now).components
+    times.append(Double(elapsed.seconds) * 1e6 + Double(elapsed.attoseconds) / 1e12)
+    baseline.record(event, result.baseline)
+    expanded.record(event, result.research)
+    categories[event.category, default: Metrics()].record(event, result.research)
+    if !result.spellingSearchComplete { incomplete += 1 }
+    if event.typed != event.intended {
+        if vocabulary.candidates.contains(event.intended) { targetInVocabulary += 1 }
+        if result.candidateTexts.contains(event.intended) { targetRetrieved += 1 }
+        if vocabulary.protected.contains(event.typed) { protectedErrors += 1 }
+        let old = isCorrectReplacement(result.baseline, event: event)
+        let new = isCorrectReplacement(result.research, event: event)
+        if new && !old { gains += 1 }
+        if old && !new { losses += 1 }
+    }
+}
+times.sort()
+let report = Report(baseline: Summary(baseline), expanded: Summary(expanded),
+    categories: categories.mapValues(Summary.init), candidateVocabulary: vocabulary.candidates.count,
+    preservationVocabulary: vocabulary.protected.count, targetInVocabulary: targetInVocabulary,
+    targetRetrieved: targetRetrieved, protectedErrors: protectedErrors, incompleteSearches: incomplete,
+    pairedCorrectGains: gains, pairedCorrectLosses: losses,
+    p95Microseconds: times[Int(ceil(Double(times.count) * 0.95)) - 1])
+let encoder = JSONEncoder()
+encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+print(String(decoding: try encoder.encode(report), as: UTF8.self))

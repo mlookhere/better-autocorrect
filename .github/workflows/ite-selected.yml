@@ -51,6 +51,12 @@ jobs:
           /tmp/compact-impact --self-test
           /tmp/compact-impact "${{ runner.temp }}/ite-heldout.jsonl" "${{ runner.temp }}/compact-impact-candidate/protection.txt" > compact-impact-report.json
           cat compact-impact-report.json
+      - name: Compare pinned live English candidates on reused word-only events
+        run: |
+          swiftc -O Sources/AutocorrectCore/*.swift tools/public-telemetry/context-validation/live-english/main.swift -o /tmp/live-english-eval
+          /tmp/live-english-eval --self-test
+          /tmp/live-english-eval "${{ runner.temp }}/ite-heldout.jsonl" data/live-english > live-english-ite-report.json
+          cat live-english-ite-report.json
       - name: Remove transient word-only benchmark
         if: always()
         run: rm -f "${{ runner.temp }}/ite-heldout.jsonl"
@@ -61,6 +67,7 @@ jobs:
             ite-report.json
             *-ite-ranking-report.json
             compact-impact-report.json
+            live-english-ite-report.json
             docs/public-telemetry.md
           if-no-files-found: error
           retention-days: 14
