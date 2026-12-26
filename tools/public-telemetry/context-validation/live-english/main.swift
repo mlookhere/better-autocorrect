@@ -109,10 +109,12 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
     SelectedCommercialComparison.selfTest()
     SuggestionTraining.selfTest()
     try LearnedTypoMapping.selfTest()
+    try WordOpportunityAudit.selfTest()
     exit(0)
 }
 let trainingOnly = CommandLine.arguments.count == 4 && CommandLine.arguments[3] == "--train"
-guard CommandLine.arguments.count == 3 || trainingOnly else { fatalError("expected transient events and asset directory, optionally --train") }
+let prospective = CommandLine.arguments.count == 4 && CommandLine.arguments[3] == "--word-opportunities"
+guard CommandLine.arguments.count == 3 || trainingOnly || prospective else { fatalError("expected local events and asset directory, optionally --train or --word-opportunities") }
 let root = URL(fileURLWithPath: CommandLine.arguments[2], isDirectory: true)
 func asset(_ name: String) throws -> Data { try Data(contentsOf: root.appendingPathComponent(name)) }
 
@@ -122,8 +124,29 @@ let vocabulary = try EnglishVocabulary(candidates: asset("validity/candidates.tx
                                       protection: asset("validity/protected-dialects.txt"))
 let engine = try evidence.candidateFacade(vocabulary: vocabulary,
                                          contractions: .init(attestedTargets: []))
-let raw = try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))
-guard raw.count <= 20 * 1024 * 1024, let text = String(data: raw, encoding: .utf8)
+let input = URL(fileURLWithPath: CommandLine.arguments[1])
+let maximumBytes = 20 * 1024 * 1024
+if prospective {
+    // Do not print decoder diagnostics or raw participant data on failure.
+    do {
+        let attributes = try input.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+        guard attributes.isRegularFile == true, let size = attributes.fileSize,
+              (1...maximumBytes).contains(size) else { throw WordOpportunityAudit.ValidationError.invalidStudy }
+        let raw = try Data(contentsOf: input)
+        guard raw.count == size else { throw WordOpportunityAudit.ValidationError.invalidStudy }
+        let study = try JSONDecoder().decode(WordOpportunityAudit.Study.self, from: raw)
+        let report = try WordOpportunityAudit.run(study, engine: engine, vocabulary: vocabulary)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        print(String(decoding: try encoder.encode(report), as: UTF8.self))
+        exit(0)
+    } catch {
+        FileHandle.standardError.write(Data("Invalid local word-opportunity study. No report emitted.\n".utf8))
+        exit(1)
+    }
+}
+let raw = try Data(contentsOf: input)
+guard raw.count <= maximumBytes, let text = String(data: raw, encoding: .utf8)
 else { fatalError("invalid transient benchmark") }
 let rows = text.split(separator: "\n")
 guard (1...(trainingOnly ? 32_768 : 100_000)).contains(rows.count) else { fatalError("invalid event count") }
