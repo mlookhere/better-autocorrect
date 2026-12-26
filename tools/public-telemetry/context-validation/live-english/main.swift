@@ -107,6 +107,7 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
     PairConfidence.selfTest()
     try LivePolicyAudit.selfTest()
     SelectedCommercialComparison.selfTest()
+    SuggestionTraining.selfTest()
     exit(0)
 }
 let trainingOnly = CommandLine.arguments.count == 4 && CommandLine.arguments[3] == "--train"
@@ -130,6 +131,7 @@ let clock = ContinuousClock()
 var training = ConfidenceTraining()
 var learned = LearnedConfidence()
 var pairConfidence = PairConfidence()
+var suggestionTraining = SuggestionTraining()
 var baseline = Metrics(), expanded = Metrics(), categories: [String: Metrics] = [:]
 let liveBaseline = EnglishBaseline.engine()
 var liveAudit = LivePolicyAudit()
@@ -151,6 +153,7 @@ for row in rows {
         training.record(typed: event.typed, intended: event.intended, assessment: result)
         learned.record(typed: event.typed, intended: event.intended, fold: event.fold!, assessment: result)
         pairConfidence.record(typed: event.typed, intended: event.intended, fold: event.fold!, assessment: result)
+        suggestionTraining.record(event, baseline: liveBaseline, assessment: result, vocabulary: vocabulary)
         continue
     }
     let elapsed = start.duration(to: clock.now).components
@@ -180,8 +183,9 @@ if trainingOnly {
         let grid: ConfidenceTraining.Report
         let learned: LearnedConfidence.Report
         let pairEvidence: PairConfidence.Report
+        let suggestionAblation: SuggestionTraining.Report
     }
-    print(String(decoding: try encoder.encode(TrainingReport(grid: training.finish(), learned: learned.finish(), pairEvidence: pairConfidence.finish())), as: UTF8.self))
+    print(String(decoding: try encoder.encode(TrainingReport(grid: training.finish(), learned: learned.finish(), pairEvidence: pairConfidence.finish(), suggestionAblation: suggestionTraining.finish())), as: UTF8.self))
     exit(0)
 }
 times.sort()
