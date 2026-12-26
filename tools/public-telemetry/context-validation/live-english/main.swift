@@ -5,6 +5,7 @@ struct Event: Decodable {
     let typed: String
     let intended: String
     let category: String
+    var split: String? = nil
 }
 
 struct Metrics: Encodable {
@@ -95,9 +96,11 @@ func selfTest() {
 
 if CommandLine.arguments.dropFirst() == ["--self-test"] {
     selfTest()
+    ConfidenceTraining.selfTest()
     exit(0)
 }
-guard CommandLine.arguments.count == 3 else { fatalError("expected transient events and asset directory") }
+let trainingOnly = CommandLine.arguments.count == 4 && CommandLine.arguments[3] == "--train"
+guard CommandLine.arguments.count == 3 || trainingOnly else { fatalError("expected transient events and asset directory, optionally --train") }
 let root = URL(fileURLWithPath: CommandLine.arguments[2], isDirectory: true)
 func asset(_ name: String) throws -> Data { try Data(contentsOf: root.appendingPathComponent(name)) }
 
@@ -111,9 +114,10 @@ let raw = try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))
 guard raw.count <= 20 * 1024 * 1024, let text = String(data: raw, encoding: .utf8)
 else { fatalError("invalid transient benchmark") }
 let rows = text.split(separator: "\n")
-guard (1...100_000).contains(rows.count) else { fatalError("invalid event count") }
+guard (1...(trainingOnly ? 32_768 : 100_000)).contains(rows.count) else { fatalError("invalid event count") }
 let decoder = JSONDecoder()
 let clock = ContinuousClock()
+var training = ConfidenceTraining()
 var baseline = Metrics(), expanded = Metrics(), categories: [String: Metrics] = [:]
 var targetInVocabulary = 0, targetRetrieved = 0, protectedErrors = 0, incomplete = 0
 var gains = 0, losses = 0
@@ -121,12 +125,17 @@ var times: [Double] = []
 times.reserveCapacity(rows.count)
 for row in rows {
     let event = try decoder.decode(Event.self, from: Data(row.utf8))
-    guard valid(event.typed), event.typed.utf8.count >= 3, valid(event.intended),
+    guard (trainingOnly ? event.split == "train" : event.split == nil),
+          valid(event.typed), event.typed.utf8.count >= 3, valid(event.intended),
           (1...40).contains(event.category.utf8.count),
           event.category.utf8.allSatisfy({ (97...122).contains($0) || (48...57).contains($0) || $0 == 95 || $0 == 45 })
     else { fatalError("unsupported benchmark row") }
     let start = clock.now
     let result = engine.assess(event.typed)
+    if trainingOnly {
+        training.record(typed: event.typed, intended: event.intended, assessment: result)
+        continue
+    }
     let elapsed = start.duration(to: clock.now).components
     times.append(Double(elapsed.seconds) * 1e6 + Double(elapsed.attoseconds) / 1e12)
     baseline.record(event, result.baseline)
@@ -142,6 +151,12 @@ for row in rows {
         if new && !old { gains += 1 }
         if old && !new { losses += 1 }
     }
+}
+if trainingOnly {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+    print(String(decoding: try encoder.encode(training.finish()), as: UTF8.self))
+    exit(0)
 }
 times.sort()
 let report = Report(baseline: Summary(baseline), expanded: Summary(expanded),
