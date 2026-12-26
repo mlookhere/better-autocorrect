@@ -262,10 +262,10 @@ final class KeyboardViewController: UIInputViewController {
             expandedPreview?.protects(token) == true
         let previous = current.before.flatMap { text -> String? in
             guard text.hasSuffix(token) else { return nil }
-            return text.dropLast(token.count).split(whereSeparator: \.isWhitespace).last.map(String.init)
+            return NextWordInsertion.previousToken(before: String(text.dropLast(token.count)))
         }
         let expanded = protected ? [] : (expandedPreview?.suggestions(for: token, previous: previous) ?? [])
-        let combined = LiveSuggestionPolicy.decision(baseline: baseline, expanded: expanded,
+        let combined = LiveSuggestionPolicy.draftDecision(baseline: baseline, expanded: expanded,
             token: token, protected: protected)
         let local = sessionVocabulary.decision(for: token, baseline: combined)
         return supplementaryVocabulary.decision(for: token, baseline: local)

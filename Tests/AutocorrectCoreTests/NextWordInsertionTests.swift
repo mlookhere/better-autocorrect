@@ -21,6 +21,15 @@ struct NextWordInsertionTests {
         #expect(NextWordInsertion.previousToken(at: snapshot("like ", selected: true)) == nil)
     }
 
+    @Test func sharedContextRequiresSingleSpace() {
+        #expect(NextWordInsertion.previousToken(before: "I ") == "I")
+        #expect(NextWordInsertion.previousToken(before: "we like ") == "like")
+        #expect(NextWordInsertion.previousToken(before: "we\nlike ") == "like")
+        for value in ["", "like", "like  ", "like\n", "like\n ", "like\t", "like. ", "like\t "] {
+            #expect(NextWordInsertion.previousToken(before: value) == nil)
+        }
+    }
+
     @Test func explicitInsertionVerifiesExactResult() {
         let initial = snapshot("I ")
         var state = initial

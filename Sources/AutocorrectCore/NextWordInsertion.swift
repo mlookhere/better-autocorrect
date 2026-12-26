@@ -5,7 +5,14 @@ import Foundation
 public enum NextWordInsertion {
     public static func previousToken(at current: DocumentSnapshot) -> String? {
         guard !current.hasSelection, current.hasText, current.after == "",
-              let before = current.before, before.last == " " else { return nil }
+              let before = current.before else { return nil }
+        return previousToken(before: before)
+    }
+
+    /// Word immediately before a single literal space in visible host context.
+    /// Missing or ambiguous spacing is neutral; never look across a line break.
+    public static func previousToken(before: String) -> String? {
+        guard before.last == " " else { return nil }
         let prefix = before.dropLast()
         guard let last = prefix.last, !last.isWhitespace else { return nil }
         let token = String(prefix.split(whereSeparator: \.isWhitespace).last ?? "")
