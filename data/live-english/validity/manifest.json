@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "source": "https://github.com/en-wl/wordlist-diff",
+  "revision": "fb126c0b3666c73ee6e2e76a0302c3725cca0ac7",
+  "source_blob": "2f851e84a7f58f928f0ca852ee3c156381a8ca54",
+  "notice_blob": "efca59787cec3cae06819a52eb8397a5ee81c8ac",
+  "validity_words": 79455,
+  "frequency_source_blob": "dc3122dfa8be4ba94e375a5fca425f013257914c",
+  "frequency_forms": 9886,
+  "attested_candidates": 9804,
+  "excluded_frequency_forms": 82,
+  "automatic_approved": false
+}

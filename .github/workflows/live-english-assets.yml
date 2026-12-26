@@ -7,6 +7,9 @@ on:
       - tools/acquire_live_english.py
       - tools/test_compile_live_english.py
       - tools/test_acquire_live_english.py
+      - tools/verify_live_english.py
+      - tools/test_verify_live_english.py
+      - data/live-english/**
       - .github/workflows/live-english-assets.yml
   pull_request:
     branches: [dev]
@@ -15,6 +18,9 @@ on:
       - tools/acquire_live_english.py
       - tools/test_compile_live_english.py
       - tools/test_acquire_live_english.py
+      - tools/verify_live_english.py
+      - tools/test_verify_live_english.py
+      - data/live-english/**
       - .github/workflows/live-english-assets.yml
   workflow_dispatch:
 permissions:
@@ -26,6 +32,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python -m unittest discover -s tools -p 'test_*_live_english.py'
+      - name: Reproduce pinned fiction and dialect assets
+        run: python tools/verify_live_english.py
       - name: Acquire explicit CC0 English export (discovery only)
         run: python tools/acquire_live_english.py --discover --output live-english-evidence
       - run: cat live-english-evidence/manifest.json

@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "source": "https://github.com/orgtre/google-books-ngram-frequency",
+  "revision": "e20471c15a758be3362b16d07870b34df4f7ccc3",
+  "corpus": "Google Books Ngram Corpus v3 20200217 English Fiction 2010–2019",
+  "license": "CC-BY-3.0",
+  "unigram_source_blob": "6759636c988aed072b560fc8edb745a8d6b9c408",
+  "bigram_source_blob": "60b1b722871e1dedf503eb4c0602d18a1b50a919",
+  "unigrams": 9886,
+  "bigrams": 4764,
+  "unigram_rejected": 114,
+  "bigram_rejected": 236,
+  "frequency_evidence_only": true,
+  "automatic_approved": false
+}

@@ -59,6 +59,16 @@ public struct EnglishFrequencyEvidence: Sendable {
             context: context, protection: protection, contractions: contractions)
     }
 
+    /// Use attested targets and preserve valid words across the reviewed dialects.
+    /// The facade remains an offline comparison until independently approved.
+    public func candidateFacade(vocabulary: EnglishVocabulary,
+                                contractions: ContractionRules) throws -> UnifiedCandidateFacade {
+        guard vocabulary.candidates.allSatisfy({ unigrams[$0] != nil })
+        else { throw ValidationError.inconsistentCounts }
+        return try candidateFacade(vocabulary: vocabulary.candidates,
+            protection: ProtectedVocabulary(words: vocabulary.protected), contractions: contractions)
+    }
+
     private static func lines(_ data: Data, maximumBytes: Int, maximumRows: Int) throws -> [Substring] {
         guard !data.isEmpty, data.count <= maximumBytes,
               let text = String(data: data, encoding: .utf8), text.hasSuffix("\n")
