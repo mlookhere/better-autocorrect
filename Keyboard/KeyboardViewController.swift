@@ -4,6 +4,7 @@ import AutocorrectCore
 @MainActor
 final class KeyboardViewController: UIInputViewController {
     private let engine = EnglishBaseline.engine()
+    private var expandedPreview: EnglishCorrectionPreview?
     private var sessionVocabulary = SessionVocabulary()
     private var supplementaryVocabulary = SupplementaryVocabulary()
     private var pending = PendingHostCorrection()
@@ -47,6 +48,20 @@ final class KeyboardViewController: UIInputViewController {
         suggestions.spacing = 4
         synchronizeLayout(force: true)
         refreshSuggestions()
+        prepareExpandedPreview()
+    }
+
+    private func prepareExpandedPreview() {
+        guard let root = Bundle.main.resourceURL?.appendingPathComponent("live-english", isDirectory: true)
+        else { return }
+        Task { @MainActor [weak self] in
+            let preview = await Task.detached(priority: .utility) {
+                try? EnglishCorrectionPreview(assetDirectory: root)
+            }.value
+            guard let self, let preview else { return }
+            expandedPreview = preview
+            refreshSuggestions()
+        }
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -234,6 +249,28 @@ final class KeyboardViewController: UIInputViewController {
         return supplementaryVocabulary.decision(for: token, baseline: local)
     }
 
+    private func offeredDecision(for tracked: TrackedWord, at current: DocumentSnapshot) -> CorrectionDecision {
+        synchronizeVocabulary(at: current)
+        guard allowsCorrection, word == tracked, tracked.snapshot == current,
+              current.atKnownWordEnd else { return .preserve }
+        let token = tracked.token
+        let baseline = correctionDecision(for: token, at: current)
+        // Never let an expanded candidate become an automatic decision. Existing
+        // reviewed replacements retain their original authorization and feedback.
+        if case .replace = baseline { return baseline }
+        let protected = engine.recognizes(token) || engine.protects(token) ||
+            expandedPreview?.protects(token) == true
+        let previous = current.before.flatMap { text -> String? in
+            guard text.hasSuffix(token) else { return nil }
+            return text.dropLast(token.count).split(whereSeparator: \.isWhitespace).last.map(String.init)
+        }
+        let expanded = protected ? [] : (expandedPreview?.suggestions(for: token, previous: previous) ?? [])
+        let combined = LiveSuggestionPolicy.decision(baseline: baseline, expanded: expanded,
+            token: token, protected: protected)
+        let local = sessionVocabulary.decision(for: token, baseline: combined)
+        return supplementaryVocabulary.decision(for: token, baseline: local)
+    }
+
     private func toggleSupplementaryVocabulary() {
         let current = snapshot()
         synchronizeVocabulary(at: current)
@@ -271,7 +308,7 @@ final class KeyboardViewController: UIInputViewController {
         synchronizeVocabulary(at: current)
         guard allowsCorrection, word == tracked, current == tracked.snapshot,
               current.atKnownWordEnd else { refreshSuggestions(); return }
-        let offered = correctionDecision(for: tracked.token, at: current)
+        let offered = offeredDecision(for: tracked, at: current)
         insert(" ")
         sessionVocabulary.recordKeep(tracked, offered: offered, after: snapshot(),
                                      allowsCorrection: allowsCorrection)
@@ -281,15 +318,16 @@ final class KeyboardViewController: UIInputViewController {
         let current = snapshot()
         synchronizeVocabulary(at: current)
         guard word == tracked, current == tracked.snapshot else { refreshSuggestions(); return }
-        _ = apply(candidate)
+        _ = apply(candidate, explicit: true)
     }
 
     @discardableResult
-    private func apply(_ candidate: String, separator: String = " ") -> Bool {
+    private func apply(_ candidate: String, separator: String = " ", explicit: Bool = false) -> Bool {
         let current = snapshot()
         synchronizeVocabulary(at: current)
         guard allowsCorrection, let word,
-              correctionDecision(for: word.token, at: current) != .preserve,
+              (explicit ? LiveSuggestionPolicy.alternatives(offeredDecision(for: word, at: current)).contains(candidate) :
+               correctionDecision(for: word.token, at: current) == .replace(candidate)),
               let edit = word.replacement(with: candidate, separator: separator, at: current)
         else { return false }
         self.word = nil
@@ -361,12 +399,7 @@ final class KeyboardViewController: UIInputViewController {
             suggestions.addArrangedSubview(key(title) { [weak self] in self?.toggleSupplementaryVocabulary() })
             return
         }
-        let candidates: [String]
-        switch correctionDecision(for: word.token, at: current) {
-        case .preserve: candidates = []
-        case .suggest(let values): candidates = values
-        case .replace(let value): candidates = [value]
-        }
+        let candidates = LiveSuggestionPolicy.alternatives(offeredDecision(for: word, at: current))
         let keepLabel = "Keep " + word.token + (candidates.isEmpty ? "" : " for this keyboard session")
         suggestions.addArrangedSubview(key(word.token, label: keepLabel) { [weak self] in self?.keepOriginal(word) })
         for candidate in candidates.prefix(2) {

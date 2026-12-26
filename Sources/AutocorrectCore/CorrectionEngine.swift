@@ -54,6 +54,9 @@ public struct CorrectionEngine: Sendable {
         return candidates.isEmpty ? .preserve : .suggest(candidates)
     }
 
+    public func recognizes(_ token: String) -> Bool { words.contains(token.lowercased()) }
+    public func protects(_ token: String) -> Bool { protectedWords.contains(token.lowercased()) }
+
     private static func isOneEdit(_ lhs: String, _ rhs: String) -> Bool {
         let a = Array(lhs.utf8), b = Array(rhs.utf8)
         guard abs(a.count - b.count) <= 1, a != b else { return false }

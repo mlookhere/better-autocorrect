@@ -36,6 +36,9 @@ targets:
       - path: Keyboard
         excludes:
           - Info.plist
+      - path: data/live-english
+        type: folder
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.mlookhere.betterautocorrect.keyboard

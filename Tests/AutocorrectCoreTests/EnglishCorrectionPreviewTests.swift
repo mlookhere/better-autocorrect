@@ -29,6 +29,36 @@ struct EnglishCorrectionPreviewTests {
         #expect(engine.suggestions(for: "teh", keep: true).isEmpty)
     }
 
+    #if canImport(CryptoKit)
+    @Test func actualReviewedResourcesLoad() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("data/live-english", isDirectory: true)
+        let engine = try EnglishCorrectionPreview(assetDirectory: root)
+        #expect(engine.protects("colour"))
+        #expect(engine.protects("the"))
+        #expect(!engine.protects("teh"))
+        #expect(engine.suggestions(for: "colour").isEmpty)
+        #expect(engine.suggestions(for: "teh", keep: true).isEmpty)
+    }
+
+    @Test func sameSizeResourceTamperFailsClosed() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("data/live-english", isDirectory: true)
+        let temp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.copyItem(at: root, to: temp)
+        defer { try? FileManager.default.removeItem(at: temp) }
+        let file = temp.appendingPathComponent("fiction/unigrams.tsv")
+        var data = try Data(contentsOf: file)
+        data[0] ^= 1
+        try data.write(to: file)
+        #expect(throws: EnglishCorrectionPreview.ValidationError.missingOrChangedAsset("fiction/unigrams.tsv")) {
+            try EnglishCorrectionPreview(assetDirectory: temp)
+        }
+    }
+    #endif
+
     @Test func missingResourcesFailClosed() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         #expect(throws: EnglishCorrectionPreview.ValidationError.self) {

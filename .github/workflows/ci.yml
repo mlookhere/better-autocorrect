@@ -28,6 +28,8 @@ jobs:
           extension=DerivedData/Build/Products/Debug-iphonesimulator/BetterAutocorrect.app/PlugIns/BetterKeyboard.appex
           test -d "$extension"
           test "$(plutil -extract NSExtension.NSExtensionAttributes.RequestsOpenAccess raw "$extension/Info.plist")" = false
+      - name: Verify embedded simulator English resources
+        run: python3 tools/verify_bundled_english.py DerivedData/Build/Products/Debug-iphonesimulator/BetterAutocorrect.app/PlugIns/BetterKeyboard.appex/live-english
       - name: Verify containing-app orientation metadata
         run: |
           app=DerivedData/Build/Products/Debug-iphonesimulator/BetterAutocorrect.app
@@ -60,6 +62,8 @@ jobs:
           test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mlookhere.betterautocorrect
           test "$(plutil -extract CFBundleIdentifier raw "$extension/Info.plist")" = com.mlookhere.betterautocorrect.keyboard
           test "$(plutil -extract NSExtension.NSExtensionAttributes.RequestsOpenAccess raw "$extension/Info.plist")" = false
+      - name: Verify embedded device English resources
+        run: python3 tools/verify_bundled_english.py DeviceDerivedData/Build/Products/Release-iphoneos/BetterAutocorrect.app/PlugIns/BetterKeyboard.appex/live-english
       - name: Prepare unsigned device signing handoff
         if: github.event_name == 'push'
         run: |
