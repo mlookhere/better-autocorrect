@@ -132,8 +132,10 @@ if prospective {
         let attributes = try input.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
         guard attributes.isRegularFile == true, let size = attributes.fileSize,
               (1...maximumBytes).contains(size) else { throw WordOpportunityAudit.ValidationError.invalidStudy }
-        let raw = try Data(contentsOf: input)
-        guard raw.count == size else { throw WordOpportunityAudit.ValidationError.invalidStudy }
+        let handle = try FileHandle(forReadingFrom: input)
+        defer { try? handle.close() }
+        let raw = try handle.read(upToCount: maximumBytes + 1) ?? Data()
+        guard raw.count == size, raw.count <= maximumBytes else { throw WordOpportunityAudit.ValidationError.invalidStudy }
         let study = try JSONDecoder().decode(WordOpportunityAudit.Study.self, from: raw)
         let report = try WordOpportunityAudit.run(study, engine: engine, vocabulary: vocabulary)
         let encoder = JSONEncoder()

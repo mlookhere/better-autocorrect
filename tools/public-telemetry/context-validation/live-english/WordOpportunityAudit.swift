@@ -64,6 +64,7 @@ enum WordOpportunityAudit {
 
         let baseline = EnglishBaseline.engine()
         var nextOrdinal: [Int: Int] = [:]
+        var previousEmitted: [Int: String] = [:]
         var scoredParticipants = Set<Int>()
         var reviewed = Metrics(), draft = Metrics(), research = Metrics()
         var unlabelled = 0, unsupported = 0, withContext = 0
@@ -72,6 +73,13 @@ enum WordOpportunityAudit {
                   row.ordinal == nextOrdinal[row.participant, default: 1]
             else { throw ValidationError.invalidBoundary }
             nextOrdinal[row.participant] = row.ordinal + 1
+            // Optional context must match the immediately preceding recorded
+            // emission for this participant. Nil is always a valid reset.
+            if let previous = row.previous {
+                guard valid(previous), previousEmitted[row.participant] == previous
+                else { throw ValidationError.invalidBoundary }
+            }
+            previousEmitted[row.participant] = row.typed.flatMap { valid($0) ? $0 : nil }
             guard let typed = row.typed, let intended = row.intended else {
                 guard row.typed == nil, row.intended == nil, row.previous == nil
                 else { throw ValidationError.invalidBoundary }
@@ -80,7 +88,6 @@ enum WordOpportunityAudit {
             }
             // Retain every boundary in accounting, including unsupported text.
             guard valid(typed), valid(intended) else { unsupported += 1; continue }
-            guard row.previous.map(valid) ?? true else { throw ValidationError.invalidBoundary }
             if row.previous != nil { withContext += 1 }
             scoredParticipants.insert(row.participant)
             let event = Event(typed: typed, intended: intended, category: "word")
@@ -117,23 +124,31 @@ enum WordOpportunityAudit {
         let engine = try evidence.candidateFacade(vocabulary: vocabulary, contractions: .init(attestedTargets: []))
         let rows: [Boundary] = [
             .init(participant: 1, ordinal: 1, typed: "teh", intended: "the", previous: nil),
-            .init(participant: 2, ordinal: 1, typed: "cat", intended: "cat", previous: "the"),
+            .init(participant: 2, ordinal: 1, typed: "cat", intended: "cat", previous: nil),
             .init(participant: 1, ordinal: 2, typed: nil, intended: nil, previous: nil),
-            .init(participant: 2, ordinal: 2, typed: "Cat", intended: "Cat", previous: nil)
+            .init(participant: 2, ordinal: 2, typed: "cat", intended: "cat", previous: "cat"),
+            .init(participant: 2, ordinal: 3, typed: "Cat", intended: "Cat", previous: nil)
         ]
-        func study(_ rows: [Boundary], count: Int = 4, frame: String = "all-observed-word-boundaries") -> Study {
+        func study(_ rows: [Boundary], count: Int = 5, frame: String = "all-observed-word-boundaries") -> Study {
             .init(schema: 1, samplingFrame: frame, beforeAutomaticCorrection: true,
                 participantCount: 2, opportunityCount: count, rows: rows)
         }
         let result = try run(study(rows), engine: engine, vocabulary: vocabulary)
-        precondition(result.observedBoundaries == 4 && result.scoredBoundaries == 2)
+        precondition(result.observedBoundaries == 5 && result.scoredBoundaries == 3)
         precondition(result.unlabelledBoundaries == 1 && result.unsupportedBoundaries == 1)
         precondition(!result.allBoundariesScored)
         precondition(result.contextAvailableBoundaries == 1 && result.participantsWithScoredWords == 2)
         precondition(result.reviewed.metrics.correctAutomatic == 1 && result.draft.metrics.automatic == 1)
         precondition(!result.researchNumericScreen.meetsNumericScreen && !result.automaticApproved)
-        for invalid in [study(rows, count: 5), study(rows, frame: "commercial-autocorrection-events-only"),
-                        study([rows[0], rows[1], rows[0], rows[3]])] {
+        var injected = rows
+        injected[1] = .init(participant: 2, ordinal: 1, typed: "cat", intended: "cat", previous: "teh")
+        var referenceLeak = rows
+        referenceLeak[3] = .init(participant: 2, ordinal: 2, typed: "cat", intended: "cat", previous: "the")
+        var afterUnknown = rows
+        afterUnknown.append(.init(participant: 1, ordinal: 3, typed: "cat", intended: "cat", previous: "teh"))
+        for invalid in [study(rows, count: 6), study(rows, frame: "commercial-autocorrection-events-only"),
+                        study([rows[0], rows[1], rows[0], rows[3], rows[4]]),
+                        study(injected), study(referenceLeak), study(afterUnknown, count: 6)] {
             do {
                 _ = try run(invalid, engine: engine, vocabulary: vocabulary)
                 preconditionFailure("accepted invalid study")
