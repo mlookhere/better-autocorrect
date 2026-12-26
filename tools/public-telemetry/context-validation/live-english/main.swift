@@ -7,6 +7,7 @@ struct Event: Decodable {
     let category: String
     var split: String? = nil
     var fold: Int? = nil
+    var commercialCorrect: Bool? = nil
 }
 
 struct Metrics: Encodable {
@@ -57,6 +58,8 @@ struct Summary: Encodable {
 
 struct Report: Encodable {
     let evaluation = "reused-ite-holdout-word-only"
+    let samplingFrame = "commercial-autocorrection-events-only"
+    let representativeCleanOpportunityDenominator = false
     let independent = false
     let automaticApproved = false
     let precedingContextAvailable = false
@@ -64,6 +67,7 @@ struct Report: Encodable {
     let baseline: Summary
     let expanded: Summary
     let draftLiveWordOnly: LivePolicyAudit
+    let selectedCommercialComparison: SelectedCommercialComparison
     let categories: [String: Summary]
     let candidateVocabulary: Int
     let preservationVocabulary: Int
@@ -102,6 +106,7 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
     LearnedConfidence.selfTest()
     PairConfidence.selfTest()
     try LivePolicyAudit.selfTest()
+    SelectedCommercialComparison.selfTest()
     exit(0)
 }
 let trainingOnly = CommandLine.arguments.count == 4 && CommandLine.arguments[3] == "--train"
@@ -128,6 +133,7 @@ var pairConfidence = PairConfidence()
 var baseline = Metrics(), expanded = Metrics(), categories: [String: Metrics] = [:]
 let liveBaseline = EnglishBaseline.engine()
 var liveAudit = LivePolicyAudit()
+var commercialComparison = SelectedCommercialComparison()
 var targetInVocabulary = 0, targetRetrieved = 0, protectedErrors = 0, incomplete = 0
 var gains = 0, losses = 0
 var times: [Double] = []
@@ -135,7 +141,7 @@ times.reserveCapacity(rows.count)
 for row in rows {
     let event = try decoder.decode(Event.self, from: Data(row.utf8))
     guard (trainingOnly ? event.split == "train" && (0..<5).contains(event.fold ?? -1) : event.split == nil && event.fold == nil),
-          valid(event.typed), event.typed.utf8.count >= 3, valid(event.intended),
+          event.commercialCorrect != nil, valid(event.typed), event.typed.utf8.count >= 3, valid(event.intended),
           (1...40).contains(event.category.utf8.count),
           event.category.utf8.allSatisfy({ (97...122).contains($0) || (48...57).contains($0) || $0 == 95 || $0 == 45 })
     else { fatalError("unsupported benchmark row") }
@@ -151,7 +157,8 @@ for row in rows {
     times.append(Double(elapsed.seconds) * 1e6 + Double(elapsed.attoseconds) / 1e12)
     baseline.record(event, result.baseline)
     expanded.record(event, result.research)
-    liveAudit.record(event, baseline: liveBaseline, assessment: result, vocabulary: vocabulary)
+    let live = liveAudit.record(event, baseline: liveBaseline, assessment: result, vocabulary: vocabulary)
+    commercialComparison.record(event, draft: live)
     categories[event.category, default: Metrics()].record(event, result.research)
     if !result.spellingSearchComplete { incomplete += 1 }
     if event.typed != event.intended {
@@ -168,6 +175,8 @@ if trainingOnly {
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
     struct TrainingReport: Encodable {
+        let samplingFrame = "commercial-autocorrection-events-only"
+        let representativeCleanOpportunityDenominator = false
         let grid: ConfidenceTraining.Report
         let learned: LearnedConfidence.Report
         let pairEvidence: PairConfidence.Report
@@ -177,7 +186,7 @@ if trainingOnly {
 }
 times.sort()
 let report = Report(baseline: Summary(baseline), expanded: Summary(expanded),
-    draftLiveWordOnly: liveAudit,
+    draftLiveWordOnly: liveAudit, selectedCommercialComparison: commercialComparison,
     categories: categories.mapValues(Summary.init), candidateVocabulary: vocabulary.candidates.count,
     preservationVocabulary: vocabulary.protected.count, targetInVocabulary: targetInVocabulary,
     targetRetrieved: targetRetrieved, protectedErrors: protectedErrors, incompleteSearches: incomplete,

@@ -20,16 +20,17 @@ def git_blob(data):
 
 def download(url, encoded=False):
     # Retry only transient HTTP responses; never retry malformed or changed data.
-    for attempt in range(3):
+    delays = (2, 4, 8, 16)
+    for attempt in range(len(delays) + 1):
         try:
             with urlopen(url, timeout=90) as response:
                 data = response.read(MAX_DOWNLOAD + 1)
             break
         except HTTPError as error:
-            if error.code not in {429, 502, 503, 504} or attempt == 2:
+            if error.code not in {429, 502, 503, 504} or attempt == len(delays):
                 raise
             error.close()
-            sleep(2 ** attempt)
+            sleep(delays[attempt])
     if len(data) > MAX_DOWNLOAD:
         raise ValueError("download exceeds size limit")
     return base64.b64decode(b"".join(data.split()), validate=True) if encoded else data

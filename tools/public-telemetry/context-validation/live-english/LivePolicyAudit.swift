@@ -14,8 +14,9 @@ struct LivePolicyAudit: Encodable {
     private(set) var explicitTopTwoHits = 0
     private(set) var explicitOffers = 0
 
+    @discardableResult
     mutating func record(_ event: Event, baseline: CorrectionEngine,
-                         assessment: UnifiedCandidateFacade.Assessment, vocabulary: EnglishVocabulary) {
+                         assessment: UnifiedCandidateFacade.Assessment, vocabulary: EnglishVocabulary) -> CorrectionDecision {
         let old = assessment.baseline
         let protected = baseline.recognizes(event.typed) || baseline.protects(event.typed) ||
             vocabulary.protected.contains(event.typed)
@@ -45,6 +46,7 @@ struct LivePolicyAudit: Encodable {
             if after && !before { pairedAssistedGains += 1 }
             if before && !after { pairedAssistedLosses += 1 }
         }
+        return live
     }
 
     static func selfTest() throws {

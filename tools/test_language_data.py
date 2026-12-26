@@ -60,10 +60,10 @@ class DownloadRetryTests(unittest.TestCase):
         ]) as opener, patch("language_data.sleep") as wait:
             self.assertEqual(download("https://example.invalid"), b"payload")
             self.assertEqual(opener.call_count, 3)
-            self.assertEqual(wait.call_args_list, [call(1), call(2)])
+            self.assertEqual(wait.call_args_list, [call(2), call(4)])
 
     def test_exhaustion_and_permanent_error(self):
-        for code, attempts in ((503, 3), (404, 1), (403, 1)):
+        for code, attempts in ((503, 5), (404, 1), (403, 1)):
             with self.subTest(code=code):
                 with patch("language_data.urlopen", side_effect=[
                     HTTPError("https://example.invalid", code, "failure", {}, None)
@@ -73,6 +73,14 @@ class DownloadRetryTests(unittest.TestCase):
                         download("https://example.invalid")
                     self.assertEqual(opener.call_count, attempts)
                     self.assertEqual(wait.call_count, attempts - 1)
+
+    def test_recovers_after_previous_retry_budget(self):
+        failures = [HTTPError("https://example.invalid", 503, "busy", {}, None)
+                    for _ in range(4)]
+        with patch("language_data.urlopen", side_effect=failures + [io.BytesIO(b"payload")]) as opener, patch("language_data.sleep") as wait:
+            self.assertEqual(download("https://example.invalid"), b"payload")
+            self.assertEqual(opener.call_count, 5)
+            self.assertEqual(wait.call_args_list, [call(2), call(4), call(8), call(16)])
 
     def test_invalid_data_never_retried(self):
         with patch("language_data.MAX_DOWNLOAD", 3), patch(
