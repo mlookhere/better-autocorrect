@@ -119,9 +119,14 @@ def kind(typed,expected):
             return "extra" if len(typed)>len(expected) else "missing"
     return "complex"
 
-def ite_report(z, observe=None):
+def training_fold(participant):
+    return hashlib.sha256(("ite-confidence-v1:" + participant).encode()).digest()[0] % 5
+
+
+def ite_report(z, observe=None, observe_grouped=None):
     files=archive_members(z)
     section_map={}
+    fold_map={}
     selected={role:table_member(files,role) for role in ("sections","ac","pred")}
     print(json.dumps({"selected_tables":{k:PurePosixPath(m.filename).name for k,m in selected.items()}}),flush=True)
     for row in rows(z,selected["sections"],["TEST_SECTION_ID","PARTICIPANT_ID"]):
@@ -129,6 +134,8 @@ def ite_report(z, observe=None):
         if not section or not participant or section in section_map: raise ValueError("invalid section grouping")
         if len(section_map)>=2_000_000: raise ValueError("section budget exceeded")
         section_map[section]=split_for(participant)
+        if observe_grouped is not None and section_map[section] == "train":
+            fold_map[section]=training_fold(participant)
     result={}
     for name,column in (("ac","AC_WORD"),("pred","PRED_WORD")):
         groups={s:Counter() for s in ("train","holdout")}
@@ -143,6 +150,8 @@ def ite_report(z, observe=None):
                 c["unsupported"]+=1; continue
             c["eligible"]+=1
             if observe is not None: observe(name,split,typed,output,expected)
+            if observe_grouped is not None and split == "train":
+                observe_grouped(name,split,typed,output,expected,fold_map[row["TEST_SECTION_ID"]])
             c["input_correct"]+=typed==expected
             c["output_correct"]+=output==expected
             c["corrected_error"]+=typed!=expected and output==expected

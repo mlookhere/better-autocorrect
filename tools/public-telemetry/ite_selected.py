@@ -62,9 +62,11 @@ class TrainingSample:
         self.seen = 0
         self.rows = []
 
-    def observe(self, role, split, typed, output, expected):
+    def observe(self, role, split, typed, output, expected, fold):
         if role != "ac" or split != "train" or len(typed) < 3 or not WORD.fullmatch(typed) or not WORD.fullmatch(expected):
             return
+        if not 0 <= fold < 5:
+            raise ValueError("invalid participant fold")
         self.seen += 1
         if len(self.rows) < self.limit:
             index = len(self.rows)
@@ -72,7 +74,7 @@ class TrainingSample:
             index = self.random.randrange(self.seen)
             if index >= self.limit:
                 return
-        row = {"split": "train", "typed": typed, "intended": expected,
+        row = {"split": "train", "fold": fold, "typed": typed, "intended": expected,
                "commercialCorrect": output == expected, "category": kind(typed, expected)}
         if index == len(self.rows):
             self.rows.append(row)
@@ -98,15 +100,14 @@ def main():
             with a.benchmark.open("w",encoding="utf-8") as out:
                 def observe(role,split,typed,output,expected):
                     nonlocal count
-                    if training is not None:
-                        training.observe(role, split, typed, output, expected)
                     if role!="ac" or split!="holdout" or len(typed)<3 or not WORD.fullmatch(typed) or not WORD.fullmatch(expected):
                         return
                     count+=1
                     if count>100_000: raise ValueError("benchmark fixture budget exceeded")
                     out.write(json.dumps({"typed":typed,"intended":expected,
                         "commercialCorrect":output==expected,"category":kind(typed,expected)},separators=(",",":"))+"\n")
-                report=ite_report(archive,observe=observe)
+                report=ite_report(archive,observe=observe,
+                    observe_grouped=training.observe if training is not None else None)
             if not count: raise ValueError("empty benchmark")
             report["heldout_single_token_benchmark_cases"]=count
     if training is not None:

@@ -6,6 +6,7 @@ struct Event: Decodable {
     let intended: String
     let category: String
     var split: String? = nil
+    var fold: Int? = nil
 }
 
 struct Metrics: Encodable {
@@ -97,6 +98,7 @@ func selfTest() {
 if CommandLine.arguments.dropFirst() == ["--self-test"] {
     selfTest()
     ConfidenceTraining.selfTest()
+    LearnedConfidence.selfTest()
     exit(0)
 }
 let trainingOnly = CommandLine.arguments.count == 4 && CommandLine.arguments[3] == "--train"
@@ -118,6 +120,7 @@ guard (1...(trainingOnly ? 32_768 : 100_000)).contains(rows.count) else { fatalE
 let decoder = JSONDecoder()
 let clock = ContinuousClock()
 var training = ConfidenceTraining()
+var learned = LearnedConfidence()
 var baseline = Metrics(), expanded = Metrics(), categories: [String: Metrics] = [:]
 var targetInVocabulary = 0, targetRetrieved = 0, protectedErrors = 0, incomplete = 0
 var gains = 0, losses = 0
@@ -125,7 +128,7 @@ var times: [Double] = []
 times.reserveCapacity(rows.count)
 for row in rows {
     let event = try decoder.decode(Event.self, from: Data(row.utf8))
-    guard (trainingOnly ? event.split == "train" : event.split == nil),
+    guard (trainingOnly ? event.split == "train" && (0..<5).contains(event.fold ?? -1) : event.split == nil && event.fold == nil),
           valid(event.typed), event.typed.utf8.count >= 3, valid(event.intended),
           (1...40).contains(event.category.utf8.count),
           event.category.utf8.allSatisfy({ (97...122).contains($0) || (48...57).contains($0) || $0 == 95 || $0 == 45 })
@@ -134,6 +137,7 @@ for row in rows {
     let result = engine.assess(event.typed)
     if trainingOnly {
         training.record(typed: event.typed, intended: event.intended, assessment: result)
+        learned.record(typed: event.typed, intended: event.intended, fold: event.fold!, assessment: result)
         continue
     }
     let elapsed = start.duration(to: clock.now).components
@@ -155,7 +159,11 @@ for row in rows {
 if trainingOnly {
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-    print(String(decoding: try encoder.encode(training.finish()), as: UTF8.self))
+    struct TrainingReport: Encodable {
+        let grid: ConfidenceTraining.Report
+        let learned: LearnedConfidence.Report
+    }
+    print(String(decoding: try encoder.encode(TrainingReport(grid: training.finish(), learned: learned.finish())), as: UTF8.self))
     exit(0)
 }
 times.sort()

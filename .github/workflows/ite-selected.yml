@@ -23,6 +23,22 @@ jobs:
       - uses: actions/checkout@v4
       - run: python -m unittest discover -s tools/public-telemetry -p 'test_*.py'
       - run: python tools/public-telemetry/ite_selected.py --output ite-report.json --benchmark "${{ runner.temp }}/ite-heldout.jsonl" --training "${{ runner.temp }}/ite-training.jsonl"
+      - name: Compare pinned live English candidates on reused word-only events
+        run: |
+          swiftc -O Sources/AutocorrectCore/*.swift tools/public-telemetry/context-validation/live-english/*.swift -o /tmp/live-english-eval
+          /tmp/live-english-eval --self-test
+          /tmp/live-english-eval "${{ runner.temp }}/ite-heldout.jsonl" data/live-english > live-english-ite-report.json
+          cat live-english-ite-report.json
+          /tmp/live-english-eval "${{ runner.temp }}/ite-training.jsonl" data/live-english --train > live-english-train-confidence.json
+          cat live-english-train-confidence.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: live-english-comparison
+          path: |
+            live-english-ite-report.json
+            live-english-train-confidence.json
+          if-no-files-found: error
+          retention-days: 14
       - run: python tools/language_data.py --output research-inputs
       - run: python tools/build_research_packs.py --acquisition research-inputs --manifest data/sources.json --output research-packs
       - name: Evaluate frozen ranker on actual held-out ITE events
@@ -51,14 +67,6 @@ jobs:
           /tmp/compact-impact --self-test
           /tmp/compact-impact "${{ runner.temp }}/ite-heldout.jsonl" "${{ runner.temp }}/compact-impact-candidate/protection.txt" > compact-impact-report.json
           cat compact-impact-report.json
-      - name: Compare pinned live English candidates on reused word-only events
-        run: |
-          swiftc -O Sources/AutocorrectCore/*.swift tools/public-telemetry/context-validation/live-english/*.swift -o /tmp/live-english-eval
-          /tmp/live-english-eval --self-test
-          /tmp/live-english-eval "${{ runner.temp }}/ite-heldout.jsonl" data/live-english > live-english-ite-report.json
-          cat live-english-ite-report.json
-          /tmp/live-english-eval "${{ runner.temp }}/ite-training.jsonl" data/live-english --train > live-english-train-confidence.json
-          cat live-english-train-confidence.json
       - name: Remove transient word-only benchmark
         if: always()
         run: rm -f "${{ runner.temp }}/ite-heldout.jsonl" "${{ runner.temp }}/ite-training.jsonl"
