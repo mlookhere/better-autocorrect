@@ -108,6 +108,7 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
     try LivePolicyAudit.selfTest()
     SelectedCommercialComparison.selfTest()
     SuggestionTraining.selfTest()
+    try LearnedTypoMapping.selfTest()
     exit(0)
 }
 let trainingOnly = CommandLine.arguments.count == 4 && CommandLine.arguments[3] == "--train"
@@ -132,6 +133,7 @@ var training = ConfidenceTraining()
 var learned = LearnedConfidence()
 var pairConfidence = PairConfidence()
 var suggestionTraining = SuggestionTraining()
+var typoMapping = LearnedTypoMapping()
 var baseline = Metrics(), expanded = Metrics(), categories: [String: Metrics] = [:]
 let liveBaseline = EnglishBaseline.engine()
 var liveAudit = LivePolicyAudit()
@@ -154,6 +156,7 @@ for row in rows {
         learned.record(typed: event.typed, intended: event.intended, fold: event.fold!, assessment: result)
         pairConfidence.record(typed: event.typed, intended: event.intended, fold: event.fold!, assessment: result)
         suggestionTraining.record(event, baseline: liveBaseline, assessment: result, vocabulary: vocabulary)
+        typoMapping.record(event, assessment: result, vocabulary: vocabulary, baseline: liveBaseline)
         continue
     }
     let elapsed = start.duration(to: clock.now).components
@@ -184,8 +187,9 @@ if trainingOnly {
         let learned: LearnedConfidence.Report
         let pairEvidence: PairConfidence.Report
         let suggestionAblation: SuggestionTraining.Report
+        let learnedTypoMapping: LearnedTypoMapping.Report
     }
-    print(String(decoding: try encoder.encode(TrainingReport(grid: training.finish(), learned: learned.finish(), pairEvidence: pairConfidence.finish(), suggestionAblation: suggestionTraining.finish())), as: UTF8.self))
+    print(String(decoding: try encoder.encode(TrainingReport(grid: training.finish(), learned: learned.finish(), pairEvidence: pairConfidence.finish(), suggestionAblation: suggestionTraining.finish(), learnedTypoMapping: typoMapping.finish(vocabulary: vocabulary))), as: UTF8.self))
     exit(0)
 }
 times.sort()
