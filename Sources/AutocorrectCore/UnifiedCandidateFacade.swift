@@ -18,12 +18,24 @@ public struct UnifiedCandidateFacade: Sendable {
     public init(pack: ResearchLanguagePack, prior: FrequencyPrior, context: BigramContext,
                 protection: ProtectedVocabulary, contractions: ContractionRules,
                 baseline: CorrectionEngine = EnglishBaseline.engine()) throws {
-        index = try IndexedLexicon(entries: pack.entries.map {
-            .init(word: $0.word, frequency: prior.count(for: $0.word))
-        })
-        trie = try TwoEditLexicon(entries: pack.entries.map {
-            .init(word: $0.word, frequency: prior.count(for: $0.word))
-        })
+        try self.init(vocabulary: Set(pack.entries.map(\.word)), prior: prior,
+                      context: context, protection: protection, contractions: contractions,
+                      baseline: baseline)
+    }
+
+    /// Candidate vocabulary is supplied separately from observed frequency evidence.
+    /// The caller is responsible for provenance and independent policy validation.
+    public init(vocabulary: Set<String>, prior: FrequencyPrior, context: BigramContext,
+                protection: ProtectedVocabulary, contractions: ContractionRules,
+                baseline: CorrectionEngine = EnglishBaseline.engine()) throws {
+        guard !vocabulary.isEmpty, vocabulary.count <= 250_000 else {
+            throw FrequencyPrior.ValidationError.invalidVocabulary
+        }
+        let entries = vocabulary.sorted().map { word in
+            IndexedLexicon.Entry(word: word, frequency: prior.count(for: word))
+        }
+        index = try IndexedLexicon(entries: entries)
+        trie = try TwoEditLexicon(entries: entries.map { .init(word: $0.word, frequency: $0.frequency) })
         self.prior = prior
         self.context = context
         self.protection = protection

@@ -71,6 +71,25 @@ public struct BigramContext: Sendable {
             pairs += 1
         }
         guard pairs > 0 else { throw ValidationError.empty }
+        self.init(validatedCounts: counts, pairs: pairs)
+    }
+
+    /// Typed observed counts, independent of any research file format.
+    public init(counts: [String: [String: UInt64]]) throws {
+        var pairs = 0
+        for (previous, following) in counts {
+            guard Self.valid(previous[...]), !following.isEmpty,
+                  following.count <= 500_000 - pairs else { throw ValidationError.invalidRow }
+            for (word, count) in following {
+                guard Self.valid(word[...]), count > 0 else { throw ValidationError.invalidRow }
+            }
+            pairs += following.count
+        }
+        guard pairs > 0 else { throw ValidationError.empty }
+        self.init(validatedCounts: counts, pairs: pairs)
+    }
+
+    private init(validatedCounts counts: [String: [String: UInt64]], pairs: Int) {
         observedPairCount = pairs
         histories = counts.mapValues { values in
             let total = values.keys.sorted().reduce(0.0) { $0 + Double(values[$1, default: 0]) }
