@@ -51,6 +51,34 @@ struct SafeEditingTests {
         #expect(TrackedWord.advance(previous: nil, letter: "t", from: state(""), to: state("t", id: UUID())) == nil)
     }
 
+    @Test func emptyFieldCanExposeKnownEndOnFirstInsert() throws {
+        let empty = state(nil, after: nil, hasText: false)
+        let first = try #require(TrackedWord.advance(previous: nil, letter: "t",
+            from: empty, to: state("t")))
+        let second = try #require(TrackedWord.advance(previous: first, letter: "e",
+            from: first.snapshot, to: state("te")))
+        let third = try #require(TrackedWord.advance(previous: second, letter: "h",
+            from: second.snapshot, to: state("teh")))
+        #expect(third.replacement(with: "the", separator: " ", at: third.snapshot) ==
+                TextEdit(deleteCount: 3, insert: "the "))
+    }
+
+    @Test func emptyFieldContextExceptionDoesNotApplyToExistingTextOrUnexpectedChanges() {
+        for (before, after) in [
+            (state("hello ", after: nil), state("hello t")),
+            (state(nil, after: nil, hasText: true), state("t")),
+            (state(nil, after: nil, selected: true, hasText: false), state("t")),
+            (state(nil, after: nil, hasText: false), state("t", selected: true)),
+            (state(nil, after: nil, hasText: false), state("t", id: UUID())),
+            (state(nil, after: nil, hasText: false), state("t", after: "suffix")),
+            (state("unexpected", after: nil, hasText: false), state("unexpectedt")),
+            (state(nil, after: nil, hasText: false), state("other t")),
+            (state("", after: "suffix", hasText: false), state("t"))
+        ] {
+            #expect(TrackedWord.advance(previous: nil, letter: "t", from: before, to: after) == nil)
+        }
+    }
+
     @Test func rejectsUnexpectedHostMutations() throws {
         #expect(TrackedWord.advance(previous: nil, letter: "t",
                                     from: state("hello "), to: state("different t")) == nil)

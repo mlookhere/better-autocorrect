@@ -48,7 +48,8 @@ public struct TrackedWord: Equatable, Sendable {
         guard letter.utf8.count == 1,
               letter.utf8.allSatisfy({ (65...90).contains($0) || (97...122).contains($0) }),
               before.id == after.id, !before.hasSelection, !after.hasSelection,
-              before.after == after.after,
+              (before.after == after.after ||
+               (!before.hasText && before.atWordStart && before.after == nil && after.after == "")),
               let visible = after.before,
               let priorText = before.before ?? (!before.hasText ? "" : nil),
               visible == priorText + letter else { return nil }
