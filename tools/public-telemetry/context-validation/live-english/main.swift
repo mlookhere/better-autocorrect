@@ -99,6 +99,7 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
     selfTest()
     ConfidenceTraining.selfTest()
     LearnedConfidence.selfTest()
+    PairConfidence.selfTest()
     exit(0)
 }
 let trainingOnly = CommandLine.arguments.count == 4 && CommandLine.arguments[3] == "--train"
@@ -121,6 +122,7 @@ let decoder = JSONDecoder()
 let clock = ContinuousClock()
 var training = ConfidenceTraining()
 var learned = LearnedConfidence()
+var pairConfidence = PairConfidence()
 var baseline = Metrics(), expanded = Metrics(), categories: [String: Metrics] = [:]
 var targetInVocabulary = 0, targetRetrieved = 0, protectedErrors = 0, incomplete = 0
 var gains = 0, losses = 0
@@ -138,6 +140,7 @@ for row in rows {
     if trainingOnly {
         training.record(typed: event.typed, intended: event.intended, assessment: result)
         learned.record(typed: event.typed, intended: event.intended, fold: event.fold!, assessment: result)
+        pairConfidence.record(typed: event.typed, intended: event.intended, fold: event.fold!, assessment: result)
         continue
     }
     let elapsed = start.duration(to: clock.now).components
@@ -162,8 +165,9 @@ if trainingOnly {
     struct TrainingReport: Encodable {
         let grid: ConfidenceTraining.Report
         let learned: LearnedConfidence.Report
+        let pairEvidence: PairConfidence.Report
     }
-    print(String(decoding: try encoder.encode(TrainingReport(grid: training.finish(), learned: learned.finish())), as: UTF8.self))
+    print(String(decoding: try encoder.encode(TrainingReport(grid: training.finish(), learned: learned.finish(), pairEvidence: pairConfidence.finish())), as: UTF8.self))
     exit(0)
 }
 times.sort()
