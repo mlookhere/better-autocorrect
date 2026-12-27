@@ -23,8 +23,12 @@ public struct SessionVocabulary: Sendable {
     }
 
     public func decision(for token: String, baseline: CorrectionDecision) -> CorrectionDecision {
-        guard let normalized = Self.normalize(token), words.contains(normalized) else { return baseline }
-        return .preserve
+        protects(token) ? .preserve : baseline
+    }
+
+    public func protects(_ token: String) -> Bool {
+        guard let normalized = Self.normalize(token) else { return false }
+        return words.contains(normalized)
     }
 
     /// A Keep is feedback only when a real alternative was offered and the
