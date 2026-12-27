@@ -9,6 +9,8 @@ final class KeyboardViewController: UIInputViewController {
     private var sessionVocabulary = SessionVocabulary()
     private var supplementaryVocabulary = SupplementaryVocabulary()
     private var pending = PendingHostCorrection()
+    private var pendingLetter: PendingLetter?
+    private var livePreview = LiveTypingPreview()
     private var word: TrackedWord? {
         get { pending.word }
         set { pending.word = newValue }
@@ -70,6 +72,7 @@ final class KeyboardViewController: UIInputViewController {
         sessionVocabulary.reset()
         supplementaryVocabulary.reset()
         editInterrupted = false
+        resetTypingObservation()
         word = nil
         receipt = nil
         synchronizeLayout(force: true)
@@ -87,6 +90,7 @@ final class KeyboardViewController: UIInputViewController {
         sessionVocabulary.reset()
         supplementaryVocabulary.reset()
         editInterrupted = false
+        resetTypingObservation()
         word = nil
         receipt = nil
     }
@@ -94,9 +98,6 @@ final class KeyboardViewController: UIInputViewController {
     override func textDidChange(_ textInput: (any UITextInput)?) {
         super.textDidChange(textInput)
         guard isViewLoaded, !isApplyingEdit else { return }
-        let current = snapshot()
-        if word?.snapshot != current { word = nil }
-        if receipt?.undo(at: current) == nil { receipt = nil }
         synchronizeLayout()
         refreshSuggestions()
     }
@@ -104,11 +105,14 @@ final class KeyboardViewController: UIInputViewController {
     override func selectionDidChange(_ textInput: (any UITextInput)?) {
         super.selectionDidChange(textInput)
         guard isViewLoaded, !isApplyingEdit else { return }
-        let current = snapshot()
-        if word?.snapshot != current { word = nil }
-        if receipt?.undo(at: current) == nil { receipt = nil }
+        resetTypingObservation()
         synchronizeLayout()
         refreshSuggestions()
+    }
+
+    private func resetTypingObservation() {
+        pendingLetter = nil
+        livePreview.reset()
     }
 
     private var allowsCorrection: Bool {
@@ -133,6 +137,7 @@ final class KeyboardViewController: UIInputViewController {
         if type != lastKeyboardType {
             symbols = [.numberPad, .decimalPad, .phonePad, .asciiCapableNumberPad, .numbersAndPunctuation].contains(type)
             shifted = false
+            resetTypingObservation()
             word = nil
             receipt = nil
         }
@@ -197,6 +202,7 @@ final class KeyboardViewController: UIInputViewController {
             guard let self else { return }
             symbols.toggle()
             shifted = false
+            resetTypingObservation()
             if word?.snapshot != snapshot() { word = nil }
             receipt = nil
             buildRows()
@@ -219,12 +225,18 @@ final class KeyboardViewController: UIInputViewController {
         let before = snapshot()
         synchronizeVocabulary(at: before)
         let previous = allowsCorrection ? word : nil
+        pendingLetter = nil
+        if allowsCorrection { livePreview.record(value, at: before) }
+        else { livePreview.reset() }
         receipt = nil
         isApplyingEdit = true
         textDocumentProxy.insertText(value)
         let after = snapshot()
         isApplyingEdit = false
         word = allowsCorrection ? TrackedWord.advance(previous: previous, letter: value, from: before, to: after) : nil
+        if allowsCorrection, word == nil, before == after {
+            pendingLetter = PendingLetter(previous: previous, letter: value, before: before)
+        }
         if shifted {
             shifted = false
             buildRows()
@@ -235,6 +247,7 @@ final class KeyboardViewController: UIInputViewController {
     private func delete() {
         synchronizeVocabulary(at: snapshot())
         editInterrupted = false
+        resetTypingObservation()
         word = nil
         receipt = nil
         isApplyingEdit = true
@@ -246,6 +259,12 @@ final class KeyboardViewController: UIInputViewController {
     private func synchronizeVocabulary(at current: DocumentSnapshot) {
         let allowed = allowsCorrection
         pending.synchronize(at: current, allowsCorrection: allowed)
+        if !allowed || current.hasSelection {
+            resetTypingObservation()
+        } else if let observation = pendingLetter, !observation.isWaiting(at: current) {
+            pendingLetter = nil
+            word = observation.resolve(at: current)
+        }
         sessionVocabulary.synchronize(documentID: current.id, allowsCorrection: allowed)
         supplementaryVocabulary.synchronize(documentID: current.id, allowsCorrection: allowed)
     }
@@ -302,12 +321,16 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func offeredCandidates(for tracked: TrackedWord, at current: DocumentSnapshot) -> [String] {
-        guard allowsCorrection, tracked.snapshot == current, !current.hasSelection,
+        guard tracked.snapshot == current else { return [] }
+        return previewCandidates(for: tracked.token, at: current)
+    }
+
+    private func previewCandidates(for token: String, at current: DocumentSnapshot) -> [String] {
+        guard allowsCorrection, !current.hasSelection,
               current.atKnownWordEnd || current.after == nil,
-              TypingAssistance.eligible(tracked.token),
-              !engine.protects(tracked.token), !sessionVocabulary.protects(tracked.token),
-              !supplementaryVocabulary.protects(tracked.token) else { return [] }
-        let token = tracked.token
+              TypingAssistance.eligible(token),
+              !engine.protects(token), !sessionVocabulary.protects(token),
+              !supplementaryVocabulary.protects(token) else { return [] }
         let baseline = correctionDecision(for: token, at: current)
         let known = engine.recognizes(token) || expandedPreview?.protects(token) == true
         let previous = current.before.flatMap { text -> String? in
@@ -341,6 +364,7 @@ final class KeyboardViewController: UIInputViewController {
                correctionDecision(for: word.token, at: current) == .replace(candidate)),
               let edit = word.replacement(with: candidate, separator: separator, at: current)
         else { return false }
+        resetTypingObservation()
         self.word = nil
         receipt = nil
         let outcome = perform(edit, at: word.snapshot)
@@ -371,6 +395,7 @@ final class KeyboardViewController: UIInputViewController {
             refreshSuggestions()
             return
         }
+        resetTypingObservation()
         self.receipt = nil
         word = nil
         let outcome = perform(edit, at: current)
@@ -391,6 +416,7 @@ final class KeyboardViewController: UIInputViewController {
         guard current == initial, word == nil, receipt == nil, !editInterrupted
         else { refreshSuggestions(); return }
         let offered = nextWords(at: current)
+        resetTypingObservation()
         isApplyingEdit = true
         let outcome = NextWordInsertion.perform(candidate, offered: offered, at: current,
             snapshot: snapshot, allowsCorrection: { self.allowsCorrection },
@@ -408,6 +434,14 @@ final class KeyboardViewController: UIInputViewController {
         label.numberOfLines = 2
         label.textAlignment = .center
         suggestions.addArrangedSubview(label)
+    }
+
+    @discardableResult
+    private func showReadOnlyPreview(at current: DocumentSnapshot) -> Bool {
+        guard let token = livePreview.token(at: current), TypingAssistance.eligible(token) else { return false }
+        let values = previewCandidates(for: token, at: current)
+        showStatus(values.isEmpty ? "Typing: " + token : "Preview: " + values.joined(separator: " · "))
+        return true
     }
 
     private func refreshSuggestions() {
@@ -448,7 +482,7 @@ final class KeyboardViewController: UIInputViewController {
                 let values = offeredCandidates(for: word, at: current)
                 showStatus(values.isEmpty ? "Cursor context unavailable" :
                     "Preview: " + values.joined(separator: " · "))
-            } else {
+            } else if !showReadOnlyPreview(at: current) {
                 showStatus("Cursor context unavailable")
             }
             return
@@ -458,10 +492,11 @@ final class KeyboardViewController: UIInputViewController {
             return
         }
         if current.hasText && current.before == nil {
-            showStatus("Text before cursor unavailable")
+            if !showReadOnlyPreview(at: current) { showStatus("Text before cursor unavailable") }
             return
         }
         guard let word, word.snapshot == current else {
+            if showReadOnlyPreview(at: current) { return }
             let title: String
             switch supplementaryVocabulary.state {
             case .disabled: title = "Use iOS vocabulary"
