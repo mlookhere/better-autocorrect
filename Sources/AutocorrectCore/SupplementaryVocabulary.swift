@@ -55,9 +55,12 @@ public struct SupplementaryVocabulary: Sendable {
     }
 
     public func decision(for token: String, baseline: CorrectionDecision) -> CorrectionDecision {
-        guard state == .enabled, let normalized = Self.normalize(token),
-              words.contains(normalized) else { return baseline }
-        return .preserve
+        protects(token) ? .preserve : baseline
+    }
+
+    public func protects(_ token: String) -> Bool {
+        guard state == .enabled, let normalized = Self.normalize(token) else { return false }
+        return words.contains(normalized)
     }
 
     private static func normalize(_ token: String) -> String? {
