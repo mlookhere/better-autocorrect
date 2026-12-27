@@ -11,6 +11,7 @@ final class KeyboardViewController: UIInputViewController {
     private var pending = PendingHostCorrection()
     private var pendingLetter: PendingLetter?
     private var livePreview = LiveTypingPreview()
+    private var documentEnd = VerifiedDocumentEnd()
     private var word: TrackedWord? {
         get { pending.word }
         set { pending.word = newValue }
@@ -72,6 +73,7 @@ final class KeyboardViewController: UIInputViewController {
         sessionVocabulary.reset()
         supplementaryVocabulary.reset()
         editInterrupted = false
+        documentEnd.reset()
         resetTypingObservation()
         word = nil
         receipt = nil
@@ -90,6 +92,7 @@ final class KeyboardViewController: UIInputViewController {
         sessionVocabulary.reset()
         supplementaryVocabulary.reset()
         editInterrupted = false
+        documentEnd.reset()
         resetTypingObservation()
         word = nil
         receipt = nil
@@ -105,7 +108,10 @@ final class KeyboardViewController: UIInputViewController {
     override func selectionDidChange(_ textInput: (any UITextInput)?) {
         super.selectionDidChange(textInput)
         guard isViewLoaded, !isApplyingEdit else { return }
-        resetTypingObservation()
+        // A selection callback can be delivered after our own literal insertion.
+        // Resolve exact pending observations before invalidating untracked preview state.
+        synchronizeVocabulary(at: snapshot())
+        if word == nil && pendingLetter == nil { livePreview.reset() }
         synchronizeLayout()
         refreshSuggestions()
     }
@@ -122,12 +128,29 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func snapshot() -> DocumentSnapshot {
+        let raw = rawSnapshot()
+        return documentEnd.observe(raw, allowed: allowsCorrection)
+    }
+
+    private func rawSnapshot() -> DocumentSnapshot {
         let proxy = textDocumentProxy
         return DocumentSnapshot(id: proxy.documentIdentifier,
                                 before: proxy.documentContextBeforeInput,
                                 after: proxy.documentContextAfterInput,
                                 hasSelection: proxy.selectedText?.isEmpty == false,
                                 hasText: proxy.hasText)
+    }
+
+    private func insertHostText(_ text: String) {
+        let raw = rawSnapshot()
+        documentEnd.willInsert(text, at: raw, allowed: allowsCorrection)
+        textDocumentProxy.insertText(text)
+    }
+
+    private func deleteHostBackward() {
+        let raw = rawSnapshot()
+        documentEnd.willDelete(at: raw, allowed: allowsCorrection)
+        textDocumentProxy.deleteBackward()
     }
 
     private func synchronizeLayout(force: Bool = false) {
@@ -137,6 +160,7 @@ final class KeyboardViewController: UIInputViewController {
         if type != lastKeyboardType {
             symbols = [.numberPad, .decimalPad, .phonePad, .asciiCapableNumberPad, .numbersAndPunctuation].contains(type)
             shifted = false
+            documentEnd.reset()
             resetTypingObservation()
             word = nil
             receipt = nil
@@ -214,6 +238,10 @@ final class KeyboardViewController: UIInputViewController {
             globe.accessibilityLabel = "Next keyboard"
             globe.addTarget(self, action: #selector(handleInputModeList(from:with:)), for: .allTouchEvents)
             bottom.append(globe)
+        } else {
+            bottom.append(key("☺", label: "Next keyboard") { [weak self] in
+                self?.advanceToNextInputMode()
+            })
         }
         bottom.append(key("space", label: "Space") { [weak self] in self?.commitBoundary(" ") })
         bottom.append(key("return", label: "Return") { [weak self] in self?.insert("\n") })
@@ -230,7 +258,7 @@ final class KeyboardViewController: UIInputViewController {
         else { livePreview.reset() }
         receipt = nil
         isApplyingEdit = true
-        textDocumentProxy.insertText(value)
+        insertHostText(value)
         let after = snapshot()
         isApplyingEdit = false
         word = allowsCorrection ? TrackedWord.advance(previous: previous, letter: value, from: before, to: after) : nil
@@ -251,7 +279,7 @@ final class KeyboardViewController: UIInputViewController {
         word = nil
         receipt = nil
         isApplyingEdit = true
-        textDocumentProxy.deleteBackward()
+        deleteHostBackward()
         isApplyingEdit = false
         refreshSuggestions()
     }
@@ -381,8 +409,8 @@ final class KeyboardViewController: UIInputViewController {
         defer { isApplyingEdit = false }
         let outcome = VerifiedHostEdit.perform(edit, at: initial,
             snapshot: snapshot, allowsCorrection: { self.allowsCorrection },
-            deleteBackward: { self.textDocumentProxy.deleteBackward() },
-            insertText: { self.textDocumentProxy.insertText($0) })
+            deleteBackward: { self.deleteHostBackward() },
+            insertText: { self.insertHostText($0) })
         editInterrupted = outcome == .interrupted
         return outcome
     }
@@ -420,7 +448,7 @@ final class KeyboardViewController: UIInputViewController {
         isApplyingEdit = true
         let outcome = NextWordInsertion.perform(candidate, offered: offered, at: current,
             snapshot: snapshot, allowsCorrection: { self.allowsCorrection },
-            insertText: { self.textDocumentProxy.insertText($0) })
+            insertText: { self.insertHostText($0) })
         isApplyingEdit = false
         editInterrupted = outcome == .interrupted
         refreshSuggestions()
