@@ -57,6 +57,28 @@ public struct SessionVocabulary: Sendable {
         remember(String(edit.insert.dropLast()))
     }
 
+    public mutating func recordPrefixKeep(_ word: PrefixWord, offered: [String],
+                                         after: DocumentSnapshot, allowsCorrection: Bool) {
+        synchronize(documentID: after.id, allowsCorrection: allowsCorrection)
+        guard allowsCorrection, word.canReplace, !offered.isEmpty,
+              let before = word.snapshot.before,
+              PrefixEdit.matches(after, reference: word.snapshot, prefix: before + " ")
+        else { return }
+        remember(word.token)
+    }
+
+    public mutating func recordPrefixUndo(_ receipt: PrefixReceipt, at before: DocumentSnapshot,
+                                         outcome: VerifiedHostEdit.Outcome, allowsCorrection: Bool) {
+        guard allowsCorrection else { reset(); return }
+        guard case .completed(let after) = outcome else { return }
+        synchronize(documentID: after.id, allowsCorrection: allowsCorrection)
+        guard let edit = receipt.undo(at: before), let prefix = before.before,
+              edit.deleteCount <= prefix.count,
+              PrefixEdit.matches(after, reference: before,
+                prefix: String(prefix.dropLast(edit.deleteCount)) + edit.insert) else { return }
+        remember(receipt.originalToken)
+    }
+
     private func matches(_ after: DocumentSnapshot, before: DocumentSnapshot, expectedPrefix: String) -> Bool {
         documentID == before.id && after.id == before.id && !after.hasSelection &&
             after.hasText && after.before == expectedPrefix && after.after == before.after
