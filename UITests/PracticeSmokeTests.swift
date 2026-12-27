@@ -138,6 +138,94 @@ final class PracticeSmokeTests: XCTestCase {
         }
     }
 
+    /// Exercise the installed extension, not XCUI's system typing service.
+    /// Only modifies the disposable simulator's enabled keyboards.
+    @MainActor
+    func testZStandaloneKeyboardWithoutAppleEnglish() {
+        #if targetEnvironment(simulator)
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        settings.launch()
+        for label in ["General", "Keyboard", "Keyboards"] {
+            let row = settings.staticTexts[label].firstMatch
+            reveal(row, in: settings)
+            row.tap()
+        }
+        XCTAssertTrue(settings.navigationBars["Keyboards"].waitForExistence(timeout: 10), "Not on installed keyboards screen")
+        let custom = settings.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Better Autocorrect")).firstMatch
+        if !custom.exists {
+            let add = settings.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "Add New Keyboard")).firstMatch
+            reveal(add, in: settings)
+            add.tap()
+            let available = settings.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Better Autocorrect")).firstMatch
+            reveal(available, in: settings)
+            available.tap()
+            XCTAssertTrue(settings.navigationBars["Keyboards"].waitForExistence(timeout: 10), "Not back on installed keyboards screen")
+            XCTAssertTrue(custom.waitForExistence(timeout: 10), "Custom keyboard not enabled")
+        }
+        let english = settings.cells.containing(NSPredicate(format: "label CONTAINS[c] %@", "English (US)")).firstMatch
+        if english.exists {
+            english.swipeLeft()
+            let delete = settings.buttons["Delete"].firstMatch
+            XCTAssertTrue(delete.waitForExistence(timeout: 5), "Could not remove Apple English")
+            delete.tap()
+            let removed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: english)
+            XCTAssertEqual(XCTWaiter.wait(for: [removed], timeout: 10), .completed, "Apple English remains installed")
+        }
+        XCTAssertFalse(settings.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "English (US)")).firstMatch.exists, "Apple English remains visible")
+        XCTAssertTrue(custom.exists, "Custom keyboard must remain installed")
+
+        app.activate()
+        let editor = app.textViews["practice.editor"]
+        reveal(editor, in: app)
+        editor.tap()
+        let key = { (label: String) in app.buttons["better.key." + label].firstMatch }
+        let letter = key("t")
+        if !letter.waitForExistence(timeout: 8) {
+            let globe = app.buttons.matching(NSPredicate(format: "label IN %@", ["Next keyboard", "Next Keyboard", "Emoji"])).firstMatch
+            XCTAssertTrue(globe.exists, "Cannot switch to the installed extension")
+            globe.press(forDuration: 1.2)
+            let option = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "Better Autocorrect")).firstMatch
+            XCTAssertTrue(option.waitForExistence(timeout: 5), "Custom keyboard missing from picker")
+            option.tap()
+        }
+        XCTAssertTrue(letter.waitForExistence(timeout: 10), "Better keyboard keys not active")
+        func tap(_ label: String) {
+            let button = key(label)
+            XCTAssertTrue(button.waitForExistence(timeout: 5), "Missing Better keyboard key: \(label)")
+            button.tap()
+        }
+        func value(_ expected: String) {
+            let matches = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", expected), object: editor)
+            XCTAssertEqual(XCTWaiter.wait(for: [matches], timeout: 8), .completed)
+        }
+        for letter in ["t", "e", "h"] { tap(letter) }
+        value("teh")
+        XCTAssertTrue(key("Suggestion the").waitForExistence(timeout: 5))
+        tap("Space")
+        value("the ")
+        tap("Undo correction")
+        value("teh ")
+        for letter in ["h", "e", "l"] { tap(letter) }
+        let completion = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "better.key.Suggestion hel")).firstMatch
+        XCTAssertTrue(completion.waitForExistence(timeout: 8), "Missing independent completion")
+        let completed = String(completion.label.dropFirst("Suggestion ".count))
+        completion.tap()
+        value("teh " + completed + " ")
+        tap("i")
+        tap("Space")
+        let prediction = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "better.key.Prediction ")).firstMatch
+        XCTAssertTrue(prediction.waitForExistence(timeout: 8), "Missing independent prediction")
+        let predicted = String(prediction.label.dropFirst("Prediction ".count))
+        prediction.tap()
+        value("teh " + completed + " i " + predicted + " ")
+        #else
+        XCTFail("This test changes keyboard settings and must run on a simulator")
+        #endif
+    }
+
     @MainActor
     private func reveal(_ element: XCUIElement, in app: XCUIApplication, upward: Bool = true,
                         file: StaticString = #filePath, line: UInt = #line) {

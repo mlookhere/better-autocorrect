@@ -29,6 +29,7 @@ public struct EnglishCorrectionPreview: Sendable {
     private let vocabulary: EnglishVocabulary
     private let facade: UnifiedCandidateFacade
     private let context: BigramContext
+    private let completionIndex: OfflineCompletionIndex
 
     /// Validate the exact reviewed Git blob identities in a read-only app resource
     /// directory, including notices. This is identity checking, not a signature.
@@ -68,6 +69,7 @@ public struct EnglishCorrectionPreview: Sendable {
     init(evidence: EnglishFrequencyEvidence, vocabulary: EnglishVocabulary) throws {
         self.vocabulary = vocabulary
         context = evidence.context
+        completionIndex = OfflineCompletionIndex(words: vocabulary.candidates, frequencies: evidence.unigrams)
         facade = try evidence.candidateFacade(vocabulary: vocabulary,
                                               contractions: .init(attestedTargets: []))
     }
@@ -95,6 +97,11 @@ public struct EnglishCorrectionPreview: Sendable {
         let candidates = LiveSuggestionPolicy.alternatives(decision)
         return candidates.filter { $0 != normalizedToken && allowed.contains($0) }
             .prefix(2).map { titleCase ? $0.prefix(1).uppercased() + $0.dropFirst() : $0 }
+    }
+
+    /// Independent literal completions from bundled English words.
+    public func completions(for token: String) -> [String] {
+        completionIndex.completions(for: token)
     }
 
     /// Tap-only predictions. Never insert text or authorize a correction.

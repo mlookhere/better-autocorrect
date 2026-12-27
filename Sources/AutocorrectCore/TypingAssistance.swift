@@ -11,7 +11,8 @@ public enum TypingAssistance {
     public static func candidates(for token: String, baseline: CorrectionDecision,
                                   guesses: @autoclosure () -> [String],
                                   completions: @autoclosure () -> [String],
-                                  originalKnown: Bool, originalProtected: Bool) -> [String] {
+                                  originalKnown: Bool, originalProtected: Bool,
+                                  preferCompletions: Bool = false) -> [String] {
         guard eligible(token), !originalProtected else { return [] }
         let lower = token.lowercased()
         let title = token != lower
@@ -29,15 +30,13 @@ public enum TypingAssistance {
                 output.append(title ? value.prefix(1).uppercased() + value.dropFirst() : value)
             }
         }
-        switch baseline {
-        case .preserve: break
-        case .replace(let value): append([value], completion: false)
-        case .suggest(let values): append(values, completion: false)
-        }
+        if case .replace(let value) = baseline { append([value], completion: false) }
+        if preferCompletions && output.count < 2 { append(completions(), completion: true) }
+        if case .suggest(let values) = baseline { append(values, completion: false) }
         if output.count < 2 && !originalKnown && token.utf8.count >= 3 {
             append(guesses(), completion: false)
         }
-        if output.count < 2 { append(completions(), completion: true) }
+        if !preferCompletions && output.count < 2 { append(completions(), completion: true) }
         return output
     }
 }

@@ -70,4 +70,16 @@ struct TypingAssistanceTests {
         #expect(offer("TEH", .preserve, ["the"]).isEmpty)
         #expect(calls.isEmpty)
     }
+    @Test func standalonePrefersLiteralCompletionsButRetainsReviewedCorrection() {
+        #expect(TypingAssistance.candidates(for: "hel", baseline: .suggest(["he", "her"]),
+            guesses: [], completions: ["help", "hello"], originalKnown: false,
+            originalProtected: false, preferCompletions: true) == ["help", "hello"])
+        #expect(TypingAssistance.candidates(for: "teh", baseline: .replace("the"),
+            guesses: [], completions: ["tehran"], originalKnown: false,
+            originalProtected: false, preferCompletions: true) == ["the", "tehran"])
+        #expect(TypingAssistance.candidates(for: "recve", baseline: .suggest(["receive"]),
+            guesses: [], completions: [], originalKnown: false,
+            originalProtected: false, preferCompletions: true) == ["receive"])
+    }
+
 }

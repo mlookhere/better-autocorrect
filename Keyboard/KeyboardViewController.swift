@@ -4,8 +4,9 @@ import AutocorrectCore
 @MainActor
 final class KeyboardViewController: UIInputViewController {
     private let engine = EnglishBaseline.engine()
-    private lazy var nativeAssistance = NativeTypingAssistance()
     private var expandedPreview: EnglishCorrectionPreview?
+    private var dictionaryState = "Starting"
+    private let status = UILabel()
     private var sessionVocabulary = SessionVocabulary()
     private var supplementaryVocabulary = SupplementaryVocabulary()
     private var livePreview = LiveTypingPreview()
@@ -28,11 +29,23 @@ final class KeyboardViewController: UIInputViewController {
         rows.spacing = 5
         rows.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(rows)
+        status.translatesAutoresizingMaskIntoConstraints = false
+        status.font = .systemFont(ofSize: 10)
+        status.textColor = .secondaryLabel
+        status.textAlignment = .center
+        status.adjustsFontSizeToFitWidth = true
+        status.minimumScaleFactor = 0.7
+        status.accessibilityIdentifier = "better.status"
+        view.addSubview(status)
         let height = view.heightAnchor.constraint(equalToConstant: 250)
         height.priority = .defaultHigh
         NSLayoutConstraint.activate([
             height,
-            rows.topAnchor.constraint(equalTo: view.topAnchor, constant: 5),
+            status.topAnchor.constraint(equalTo: view.topAnchor, constant: 2),
+            status.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 4),
+            status.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -4),
+            status.heightAnchor.constraint(equalToConstant: 15),
+            rows.topAnchor.constraint(equalTo: status.bottomAnchor, constant: 2),
             rows.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -5),
             rows.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 4),
             rows.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -4)
@@ -48,13 +61,14 @@ final class KeyboardViewController: UIInputViewController {
 
     private func prepareExpandedPreview() {
         guard let root = Bundle.main.resourceURL?.appendingPathComponent("live-english", isDirectory: true)
-        else { return }
+        else { dictionaryState = "Basic only"; refreshSuggestions(); return }
         Task { @MainActor [weak self] in
             let preview = await Task.detached(priority: .userInitiated) {
                 try? EnglishCorrectionPreview(assetDirectory: root)
             }.value
-            guard let self, let preview else { return }
+            guard let self else { return }
             expandedPreview = preview
+            dictionaryState = preview == nil ? "Basic only" : "Bundled"
             refreshSuggestions()
         }
     }
@@ -313,9 +327,9 @@ final class KeyboardViewController: UIInputViewController {
             expanded: expandedPreview?.suggestions(for: token, previous: previous) ?? [],
             token: token, protected: known)
         return TypingAssistance.candidates(for: token, baseline: combined,
-            guesses: nativeAssistance.guesses(for: token),
-            completions: nativeAssistance.completions(for: token) + engine.prefixCompletions(for: token),
-            originalKnown: known, originalProtected: false)
+            guesses: [],
+            completions: engine.prefixCompletions(for: token) + (expandedPreview?.completions(for: token) ?? []),
+            originalKnown: known, originalProtected: false, preferCompletions: true)
     }
 
     @discardableResult
@@ -409,6 +423,10 @@ final class KeyboardViewController: UIInputViewController {
         clear(suggestions)
         let current = snapshot()
         synchronizeVocabulary(at: current)
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+        let permission = allowsCorrection ? "Auto allowed" : "Auto blocked"
+        let context = current.before == nil ? "Prefix unavailable" : "Prefix visible"
+        status.text = "Better " + version + " · " + permission + " · " + dictionaryState + " · " + context
         if editInterrupted {
             let warning = UILabel()
             warning.text = "Correction interrupted — check text"
