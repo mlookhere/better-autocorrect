@@ -60,6 +60,12 @@ final class KeyboardViewController: UIInputViewController {
         refreshSuggestions()
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        synchronizeLayout()
+        refreshSuggestions()
+    }
+
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         sessionVocabulary.reset()
@@ -85,6 +91,7 @@ final class KeyboardViewController: UIInputViewController {
         let current = snapshot()
         if word?.snapshot != current { word = nil }
         if receipt?.undo(at: current) == nil { receipt = nil }
+        synchronizeLayout()
         refreshSuggestions()
     }
 
@@ -330,6 +337,16 @@ final class KeyboardViewController: UIInputViewController {
         refreshSuggestions()
     }
 
+    private func showStatus(_ title: String) {
+        let label = UILabel()
+        label.text = title
+        label.font = .preferredFont(forTextStyle: .caption1)
+        label.textColor = .secondaryLabel
+        label.numberOfLines = 2
+        label.textAlignment = .center
+        suggestions.addArrangedSubview(label)
+    }
+
     private func refreshSuggestions() {
         clear(suggestions)
         let current = snapshot()
@@ -348,10 +365,33 @@ final class KeyboardViewController: UIInputViewController {
             return
         }
         guard allowsCorrection else {
-            suggestions.addArrangedSubview(UILabel())
+            let proxy = textDocumentProxy
+            if proxy.isSecureTextEntry == true {
+                suggestions.addArrangedSubview(UILabel())
+            } else if proxy.autocorrectionType == .no {
+                showStatus("Host disabled autocorrection")
+            } else {
+                showStatus("Correction unavailable for this field type")
+            }
             return
         }
-        guard let word, word.snapshot == current, current.atKnownWordEnd else {
+        if current.hasSelection {
+            showStatus("Text selected; correction paused")
+            return
+        }
+        if current.after == nil {
+            showStatus("Cursor context unavailable")
+            return
+        }
+        if !current.atKnownWordEnd {
+            showStatus("Move to the end of a word")
+            return
+        }
+        if current.hasText && current.before == nil {
+            showStatus("Text before cursor unavailable")
+            return
+        }
+        guard let word, word.snapshot == current else {
             let title: String
             switch supplementaryVocabulary.state {
             case .disabled: title = "Use iOS vocabulary"
