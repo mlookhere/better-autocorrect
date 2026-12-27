@@ -58,7 +58,7 @@ final class KeyboardViewController: UIInputViewController {
         guard let root = Bundle.main.resourceURL?.appendingPathComponent("live-english", isDirectory: true)
         else { return }
         Task { @MainActor [weak self] in
-            let preview = await Task.detached(priority: .utility) {
+            let preview = await Task.detached(priority: .userInitiated) {
                 try? EnglishCorrectionPreview(assetDirectory: root)
             }.value
             guard let self, let preview else { return }

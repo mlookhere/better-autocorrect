@@ -55,6 +55,13 @@ final class PracticeSmokeTests: XCTestCase {
         compare.tap()
         reveal(baseline, in: app)
         XCTAssertTrue(baseline.label.contains("Would replace: the"))
+        let loading = app.descendants(matching: .any)["comparison.loading"].firstMatch
+        if loading.exists {
+            let finished = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: loading)
+            XCTAssertEqual(XCTWaiter.wait(for: [finished], timeout: 45), .completed,
+                           "Expanded dictionary verification did not finish")
+        }
+        XCTAssertFalse(app.descendants(matching: .any)["comparison.unavailable"].firstMatch.exists)
         reveal(research, in: app)
         XCTAssertTrue(research.label.contains("Draft keyboard decision"))
         XCTAssertTrue(research.label.contains("Would replace: the"))

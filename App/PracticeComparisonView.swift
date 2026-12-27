@@ -10,6 +10,7 @@ struct PracticeComparisonView: View {
     @State private var previous = ""
     @State private var keep = false
     @State private var preview: EnglishCorrectionPreview?
+    @State private var baselineResult: CorrectionDecision?
     @State private var result: Result?
     @State private var request: UUID?
     @State private var loading = false
@@ -17,7 +18,6 @@ struct PracticeComparisonView: View {
     private let baseline = EnglishBaseline.engine()
 
     private struct Result {
-        let baseline: CorrectionDecision
         let draft: CorrectionDecision
         let protected: Bool
         let nextWords: [String]
@@ -52,16 +52,20 @@ struct PracticeComparisonView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+            if let baselineResult {
+                decisionRow("Baseline", description(baselineResult))
+                    .accessibilityIdentifier("comparison.baseline")
+            }
             if loading {
                 ProgressView("Verifying dictionary")
+                    .accessibilityIdentifier("comparison.loading")
             }
             if unavailable {
                 Text("Bundled dictionary unavailable. No correction was applied.")
                     .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("comparison.unavailable")
             }
             if let result {
-                decisionRow("Baseline", description(result.baseline))
-                    .accessibilityIdentifier("comparison.baseline")
                 decisionRow("Draft keyboard decision", description(result.draft))
                     .accessibilityIdentifier("comparison.research")
                 LabeledContent("Dictionary protection", value: result.protected ? "Protected" : "Not listed")
@@ -105,6 +109,7 @@ struct PracticeComparisonView: View {
     private func compare() {
         invalidate()
         guard validInput, !loading else { return }
+        baselineResult = baseline.decision(for: token)
         if let preview {
             show(preview)
             return
@@ -118,7 +123,7 @@ struct PracticeComparisonView: View {
         request = id
         loading = true
         Task { @MainActor in
-            let loaded = await Task.detached(priority: .utility) {
+            let loaded = await Task.detached(priority: .userInitiated) {
                 try? EnglishCorrectionPreview(assetDirectory: root)
             }.value
             loading = false
@@ -136,12 +141,13 @@ struct PracticeComparisonView: View {
         let draft = LiveSuggestionPolicy.draftDecision(baseline: reviewed,
             expanded: engine.suggestions(for: token, previous: previous.isEmpty ? nil : previous),
             token: token, protected: protected, keep: keep)
-        result = Result(baseline: reviewed, draft: draft, protected: protected,
+        result = Result(draft: draft, protected: protected,
                         nextWords: Array(engine.nextWords(after: token).prefix(2)))
     }
 
     private func invalidate() {
         request = nil
+        baselineResult = nil
         result = nil
         unavailable = false
     }
