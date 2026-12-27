@@ -36,3 +36,29 @@ Core CI retains its simulator build and separately builds the generic iOS device
 On push, download the `unsigned-iphoneos-handoff` artifact from the successful exact-commit Core CI run. It contains an app-bundle ZIP, `build-info.txt` (commit, Xcode/SDK, Release and signing-disabled status) and `SHA256SUMS`. Verify the SHA256 and expected commit before handing off the app to an authorized signing environment. This is not a signed IPA, cannot be installed as-is, and does not constitute a release or device validation. The upload contains only the built app and manifest/checksum; no research inputs, source archives or credentials. Artifact retention is seven days.
 
 Use an authorized Mac/Xcode or an approved signing/distribution workflow to sign both the app and its nested keyboard extension with compatible identifiers and provisioning under the same team. Do not bypass signing or share Apple credentials in the repository. A signed build must be installed on a real iPhone and the synthetic #9 matrix executed; this compile gate cannot establish keyboard activation, host behavior or actual privacy. A Windows-only host can retrieve the artifact for handoff, but signing/installability is not guaranteed by the artifact.
+
+## Physical feedback: input-mode recovery (#111)
+
+With Better Autocorrect and the native Emoji keyboard enabled, test Notes and the ChatGPT composer using only synthetic text. Type `teh `, switch to Emoji, insert a single emoji, switch back, type a space and then `teh ` again. Repeat in an empty field and a field containing text. Record whether the suggestion bar shows a candidate, a context/host restriction status, or neither; whether correction actually occurs; and whether a newly typed word after a space recovers. Never infer the precise proxy values from a screenshot or record real messages. The new empty-field exception permits tracking the first literal letter when the previously empty host begins exposing known empty after-context; all replacement and undo verification stays unchanged.
+
+Apple owns the native switcher below the keyboard on supported devices. Public extension APIs can advance to the next enabled input mode or show the system picker, not directly request Emoji. In Settings > General > Keyboard > Keyboards, keep Better Autocorrect and Emoji, optionally remove the ordinary Apple language keyboard if iOS permits it, and select Emoji through the system picker. The globe may remain, and secure/phone fields may still use the system keyboard. Do not remove a required switcher or add private API calls. Verify this two-keyboard setup physically before claiming native emoji behavior.
+
+## Physical acceptance: native and expanded typing assistance (#114, #115)
+
+Run on the signed exact-commit build after the required CI succeeds. Record the build SHA, iPhone model, iOS version, host, and pass/fail/blocked per case. Use only synthetic input in a fresh field; do not record real messages, personal dictionary entries, or proxy text. Native suggestions vary by OS language and version; a missing candidate is a usability observation, not by itself an unsafe edit.
+
+| Case | Action | Expected |
+|---|---|---|
+| Reviewed automatic | Type `teh ` without selecting an alternative | Known eligible word end: `the `; Undo restores `teh ` exactly. Unknown suffix: no replacement. |
+| Native spelling | Type `recve`; inspect offers and tap an offered spelling if available | At most two alternatives beside Keep; selection at a verified word end inserts the selected spelling plus a space. Without a tap, no new automatic replacement. |
+| Prefix completion | Type `hel`; select an offered completion if available | Selected completion plus a space; no implicit completion on ordinary Space. |
+| Expanded spelling (#115) | Type `definately`; inspect and select an offered candidate | Tap-only unless the existing reviewed baseline independently authorizes replacement. Do not infer candidate source from the visible label. |
+| Next word (#115) | In an eligible empty field type `I `; tap an offered continuation if available | Inserts the displayed lowercase word and one trailing space; no preceding text deletion or automatic insertion. |
+| Stale offer | Move the cursor or change selection/document before selecting a formerly displayed alternative | Stale candidate must not edit the new location. |
+| Unknown suffix | Repeat spelling and prefix cases in a host showing unavailable cursor context | Read-only preview or status; no destructive edit or implicit insertion. |
+| Keep and Undo | Keep a misspelling with an offered alternative, or undo a verified correction; type that spelling again | Session-local protection, no new automatic correction or spelling offers for the protected token. Switch documents or reappear and retest reset. |
+| Restricted field | Repeat in URL/email/numeric, secure, or explicitly autocorrection-disabled fields | No correction or next-word edit. System keyboard substitution in secure fields is expected. |
+| Layout and lifecycle | Switch to Emoji and back; rotate; leave and return to host | No stale candidate or undo receipt; literal input remains usable. |
+| Offline | Repeat applicable cases with network disabled and Full Access off | No mandatory network or Full Access; missing resource load falls back to reviewed baseline/native assistance. |
+
+Use Notes and the ChatGPT composer at minimum. Separately record visible context-blocked cases and unavailable native offers instead of counting them as successful corrections. Simulator practice-app tests do not substitute for this matrix. Expanded automatic approval still requires independent all-word accuracy evidence; this is a host-safety and usability check only.

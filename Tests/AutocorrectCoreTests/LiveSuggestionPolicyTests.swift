@@ -28,6 +28,24 @@ struct LiveSuggestionPolicyTests {
             token: "thx", protected: false, keep: true) == .preserve)
     }
 
+    @Test func draftOnlyLooksUpExpandedCandidatesWhenNeeded() {
+        var calls = 0
+        func lookup() -> [String] {
+            calls += 1
+            return ["the"]
+        }
+        #expect(LiveSuggestionPolicy.draftDecision(baseline: .replace("the"), expanded: lookup(),
+            token: "teh", protected: true) == .replace("the"))
+        #expect(LiveSuggestionPolicy.draftDecision(baseline: .suggest(["color"]), expanded: lookup(),
+            token: "colour", protected: true) == .preserve)
+        #expect(LiveSuggestionPolicy.draftDecision(baseline: .preserve, expanded: lookup(),
+            token: "teh", protected: false, keep: true) == .preserve)
+        #expect(calls == 0)
+        #expect(LiveSuggestionPolicy.draftDecision(baseline: .preserve, expanded: lookup(),
+            token: "teh", protected: false) == .suggest(["the"]))
+        #expect(calls == 1)
+    }
+
     @Test func protectedInputNeverOffersAlternatives() {
         #expect(LiveSuggestionPolicy.decision(baseline: .suggest(["color"]),
             expanded: ["color"], token: "colour", protected: true) == .preserve)

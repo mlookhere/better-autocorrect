@@ -133,14 +133,8 @@ struct PracticeComparisonView: View {
     private func show(_ engine: EnglishCorrectionPreview) {
         let reviewed = baseline.decision(for: token)
         let protected = baseline.recognizes(token) || baseline.protects(token) || engine.protects(token)
-        let expanded: [String]
-        if case .replace = reviewed {
-            expanded = []
-        } else {
-            expanded = protected || keep ? [] : engine.suggestions(for: token,
-                previous: previous.isEmpty ? nil : previous)
-        }
-        let draft = LiveSuggestionPolicy.draftDecision(baseline: reviewed, expanded: expanded,
+        let draft = LiveSuggestionPolicy.draftDecision(baseline: reviewed,
+            expanded: engine.suggestions(for: token, previous: previous.isEmpty ? nil : previous),
             token: token, protected: protected, keep: keep)
         result = Result(baseline: reviewed, draft: draft, protected: protected,
                         nextWords: Array(engine.nextWords(after: token).prefix(2)))

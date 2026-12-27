@@ -15,7 +15,9 @@ public enum NextWordInsertion {
         guard before.last == " " else { return nil }
         let prefix = before.dropLast()
         guard let last = prefix.last, !last.isWhitespace else { return nil }
-        let token = String(prefix.split(whereSeparator: \.isWhitespace).last ?? "")
+        // One extra character distinguishes an overlong token from a valid 32-letter suffix.
+        let tail = prefix.reversed().prefix(33).prefix { !$0.isWhitespace }
+        let token = String(tail.reversed())
         guard valid(token) else { return nil }
         return token
     }
@@ -25,7 +27,7 @@ public enum NextWordInsertion {
                                insertText: (String) -> Void) -> VerifiedHostEdit.Outcome {
         guard previousToken(at: initial) != nil, let before = initial.before,
               valid(candidate), candidate == candidate.lowercased(),
-              offered.prefix(3).contains(candidate), allowsCorrection(), snapshot() == initial
+              offered.prefix(2).contains(candidate), allowsCorrection(), snapshot() == initial
         else { return .notStarted }
         let text = candidate + " "
         insertText(text)

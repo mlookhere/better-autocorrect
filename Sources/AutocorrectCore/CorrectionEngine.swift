@@ -57,6 +57,27 @@ public struct CorrectionEngine: Sendable {
     public func recognizes(_ token: String) -> Bool { words.contains(token.lowercased()) }
     public func protects(_ token: String) -> Bool { protectedWords.contains(token.lowercased()) }
 
+    /// Literal prefix completions, never automatic correction decisions.
+    /// The live bootstrap vocabulary has no calibrated frequency ranking.
+    public func prefixCompletions(for token: String) -> [String] {
+        guard (2...31).contains(token.utf8.count),
+              token.utf8.allSatisfy({ (65...90).contains($0) || (97...122).contains($0) })
+        else { return [] }
+        let normalized = token.lowercased()
+        let titleCase = token == normalized.prefix(1).uppercased() + normalized.dropFirst()
+        guard token == normalized || titleCase, !protectedWords.contains(normalized)
+        else { return [] }
+        return words.filter {
+            $0.count > normalized.count && $0.utf8.count <= 32 &&
+            $0.hasPrefix(normalized) && !protectedWords.contains($0) &&
+            $0.utf8.allSatisfy { (97...122).contains($0) }
+        }.sorted {
+            $0.count == $1.count ? $0 < $1 : $0.count < $1.count
+        }.prefix(2).map {
+            titleCase ? $0.prefix(1).uppercased() + $0.dropFirst() : $0
+        }
+    }
+
     private static func isOneEdit(_ lhs: String, _ rhs: String) -> Bool {
         let a = Array(lhs.utf8), b = Array(rhs.utf8)
         guard abs(a.count - b.count) <= 1, a != b else { return false }

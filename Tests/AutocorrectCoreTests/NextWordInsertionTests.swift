@@ -30,6 +30,30 @@ struct NextWordInsertionTests {
         }
     }
 
+    @Test func boundedContextMatchesFullSplit() {
+        let histories = ["", "word ", "prefix\n", "prefix\t", String(repeating: "old ", count: 10_000)]
+        let tokens = ["", "a", "want", "é", "e\u{301}", "👩‍💻", "foo-bar", String(repeating: "a", count: 32),
+                      String(repeating: "a", count: 33), String(repeating: "a", count: 10_000)]
+        let endings = ["", " ", "  ", "\n", "\t", "\u{00a0}"]
+        func reference(_ before: String) -> String? {
+            guard before.last == " " else { return nil }
+            let prefix = before.dropLast()
+            guard let last = prefix.last, !last.isWhitespace else { return nil }
+            let token = String(prefix.split(whereSeparator: \.isWhitespace).last ?? "")
+            guard (1...32).contains(token.utf8.count),
+                  token.utf8.allSatisfy({ (65...90).contains($0) || (97...122).contains($0) }) else { return nil }
+            return token
+        }
+        for history in histories {
+            for token in tokens {
+                for ending in endings {
+                    let input = history + token + ending
+                    #expect(NextWordInsertion.previousToken(before: input) == reference(input))
+                }
+            }
+        }
+    }
+
     @Test func explicitInsertionVerifiesExactResult() {
         let initial = snapshot("I ")
         var state = initial
@@ -55,6 +79,33 @@ struct NextWordInsertionTests {
             #expect(result == .notStarted)
         }
         #expect(calls == 0)
+    }
+
+    @Test func undisplayedThirdCandidateCannotInsert() {
+        let initial = snapshot("I ")
+        var calls = 0
+        let result = NextWordInsertion.perform("need", offered: ["want", "like", "need"], at: initial,
+            snapshot: { initial }, allowsCorrection: { true }, insertText: { _ in calls += 1 })
+        #expect(result == .notStarted)
+        #expect(calls == 0)
+    }
+
+    @Test func changedDocumentSelectionOrTraitsInterruptInsertion() {
+        let initial = snapshot("I ")
+        for kind in 0..<3 {
+            var state = initial
+            var allowed = true
+            var calls = 0
+            let result = NextWordInsertion.perform("want", offered: ["want"], at: initial,
+                snapshot: { state }, allowsCorrection: { allowed }, insertText: { value in
+                    calls += 1
+                    state = DocumentSnapshot(id: kind == 0 ? UUID() : initial.id,
+                        before: "I " + value, after: "", hasSelection: kind == 1, hasText: true)
+                    allowed = kind != 2
+                })
+            #expect(result == .interrupted)
+            #expect(calls == 1)
+        }
     }
 
     @Test func unexpectedHostMutationIsInterruptedWithoutRetry() {

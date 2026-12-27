@@ -4,6 +4,7 @@ import AutocorrectCore
 @MainActor
 final class KeyboardViewController: UIInputViewController {
     private let engine = EnglishBaseline.engine()
+    private lazy var nativeAssistance = NativeTypingAssistance()
     private var expandedPreview: EnglishCorrectionPreview?
     private var sessionVocabulary = SessionVocabulary()
     private var supplementaryVocabulary = SupplementaryVocabulary()
@@ -75,6 +76,12 @@ final class KeyboardViewController: UIInputViewController {
         refreshSuggestions()
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        synchronizeLayout()
+        refreshSuggestions()
+    }
+
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         sessionVocabulary.reset()
@@ -100,6 +107,7 @@ final class KeyboardViewController: UIInputViewController {
         let current = snapshot()
         if word?.snapshot != current { word = nil }
         if receipt?.undo(at: current) == nil { receipt = nil }
+        synchronizeLayout()
         refreshSuggestions()
     }
 
@@ -249,28 +257,6 @@ final class KeyboardViewController: UIInputViewController {
         return supplementaryVocabulary.decision(for: token, baseline: local)
     }
 
-    private func offeredDecision(for tracked: TrackedWord, at current: DocumentSnapshot) -> CorrectionDecision {
-        synchronizeVocabulary(at: current)
-        guard allowsCorrection, word == tracked, tracked.snapshot == current,
-              current.atKnownWordEnd else { return .preserve }
-        let token = tracked.token
-        let baseline = correctionDecision(for: token, at: current)
-        // Never let an expanded candidate become an automatic decision. Existing
-        // reviewed replacements retain their original authorization and feedback.
-        if case .replace = baseline { return baseline }
-        let protected = engine.recognizes(token) || engine.protects(token) ||
-            expandedPreview?.protects(token) == true
-        let previous = current.before.flatMap { text -> String? in
-            guard text.hasSuffix(token) else { return nil }
-            return NextWordInsertion.previousToken(before: String(text.dropLast(token.count)))
-        }
-        let expanded = protected ? [] : (expandedPreview?.suggestions(for: token, previous: previous) ?? [])
-        let combined = LiveSuggestionPolicy.draftDecision(baseline: baseline, expanded: expanded,
-            token: token, protected: protected)
-        let local = sessionVocabulary.decision(for: token, baseline: combined)
-        return supplementaryVocabulary.decision(for: token, baseline: local)
-    }
-
     private func toggleSupplementaryVocabulary() {
         let current = snapshot()
         synchronizeVocabulary(at: current)
@@ -308,16 +294,41 @@ final class KeyboardViewController: UIInputViewController {
         synchronizeVocabulary(at: current)
         guard allowsCorrection, word == tracked, current == tracked.snapshot,
               current.atKnownWordEnd else { refreshSuggestions(); return }
-        let offered = offeredDecision(for: tracked, at: current)
+        let alternatives = offeredCandidates(for: tracked, at: current)
+        let offered: CorrectionDecision = alternatives.isEmpty ? .preserve : .suggest(alternatives)
         insert(" ")
         sessionVocabulary.recordKeep(tracked, offered: offered, after: snapshot(),
                                      allowsCorrection: allowsCorrection)
     }
 
+    private func offeredCandidates(for tracked: TrackedWord, at current: DocumentSnapshot) -> [String] {
+        guard allowsCorrection, tracked.snapshot == current, !current.hasSelection,
+              current.atKnownWordEnd || current.after == nil,
+              TypingAssistance.eligible(tracked.token),
+              !engine.protects(tracked.token), !sessionVocabulary.protects(tracked.token),
+              !supplementaryVocabulary.protects(tracked.token) else { return [] }
+        let token = tracked.token
+        let baseline = correctionDecision(for: token, at: current)
+        let known = engine.recognizes(token) || expandedPreview?.protects(token) == true
+        let previous = current.before.flatMap { text -> String? in
+            guard text.hasSuffix(token) else { return nil }
+            return NextWordInsertion.previousToken(before: String(text.dropLast(token.count)))
+        }
+        let combined = LiveSuggestionPolicy.draftDecision(baseline: baseline,
+            expanded: expandedPreview?.suggestions(for: token, previous: previous) ?? [],
+            token: token, protected: known)
+        return TypingAssistance.candidates(for: token, baseline: combined,
+            guesses: nativeAssistance.guesses(for: token),
+            completions: nativeAssistance.completions(for: token) + engine.prefixCompletions(for: token),
+            originalKnown: known, originalProtected: false)
+    }
+
     private func selectCandidate(_ candidate: String, for tracked: TrackedWord) {
         let current = snapshot()
         synchronizeVocabulary(at: current)
-        guard word == tracked, current == tracked.snapshot else { refreshSuggestions(); return }
+        guard allowsCorrection, word == tracked, current == tracked.snapshot,
+              current.atKnownWordEnd
+        else { refreshSuggestions(); return }
         _ = apply(candidate, explicit: true)
     }
 
@@ -326,7 +337,7 @@ final class KeyboardViewController: UIInputViewController {
         let current = snapshot()
         synchronizeVocabulary(at: current)
         guard allowsCorrection, let word,
-              (explicit ? LiveSuggestionPolicy.alternatives(offeredDecision(for: word, at: current)).contains(candidate) :
+              (explicit ? offeredCandidates(for: word, at: current).contains(candidate) :
                correctionDecision(for: word.token, at: current) == .replace(candidate)),
               let edit = word.replacement(with: candidate, separator: separator, at: current)
         else { return false }
@@ -389,6 +400,16 @@ final class KeyboardViewController: UIInputViewController {
         refreshSuggestions()
     }
 
+    private func showStatus(_ title: String) {
+        let label = UILabel()
+        label.text = title
+        label.font = .preferredFont(forTextStyle: .caption1)
+        label.textColor = .secondaryLabel
+        label.numberOfLines = 2
+        label.textAlignment = .center
+        suggestions.addArrangedSubview(label)
+    }
+
     private func refreshSuggestions() {
         clear(suggestions)
         let current = snapshot()
@@ -407,10 +428,40 @@ final class KeyboardViewController: UIInputViewController {
             return
         }
         guard allowsCorrection else {
-            suggestions.addArrangedSubview(UILabel())
+            let proxy = textDocumentProxy
+            if proxy.isSecureTextEntry == true {
+                suggestions.addArrangedSubview(UILabel())
+            } else if proxy.autocorrectionType == .no {
+                showStatus("Host disabled autocorrection")
+            } else {
+                showStatus("Correction unavailable for this field type")
+            }
             return
         }
-        guard let word, word.snapshot == current, current.atKnownWordEnd else {
+        if current.hasSelection {
+            showStatus("Text selected; correction paused")
+            return
+        }
+        if current.after == nil {
+            // Preview only: never mutate an unverified suffix or infer that nil is empty.
+            if let word, word.snapshot == current {
+                let values = offeredCandidates(for: word, at: current)
+                showStatus(values.isEmpty ? "Cursor context unavailable" :
+                    "Preview: " + values.joined(separator: " · "))
+            } else {
+                showStatus("Cursor context unavailable")
+            }
+            return
+        }
+        if !current.atKnownWordEnd {
+            showStatus("Move to the end of a word")
+            return
+        }
+        if current.hasText && current.before == nil {
+            showStatus("Text before cursor unavailable")
+            return
+        }
+        guard let word, word.snapshot == current else {
             let title: String
             switch supplementaryVocabulary.state {
             case .disabled: title = "Use iOS vocabulary"
@@ -425,7 +476,7 @@ final class KeyboardViewController: UIInputViewController {
             }
             return
         }
-        let candidates = LiveSuggestionPolicy.alternatives(offeredDecision(for: word, at: current))
+        let candidates = offeredCandidates(for: word, at: current)
         let keepLabel = "Keep " + word.token + (candidates.isEmpty ? "" : " for this keyboard session")
         suggestions.addArrangedSubview(key(word.token, label: keepLabel) { [weak self] in self?.keepOriginal(word) })
         for candidate in candidates.prefix(2) {
