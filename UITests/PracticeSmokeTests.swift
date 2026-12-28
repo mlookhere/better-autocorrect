@@ -176,8 +176,9 @@ final class PracticeSmokeTests: XCTestCase {
             let available = settings.cells[bundleID].firstMatch
             reveal(available, in: settings, upward: false)
             available.tap()
-            XCTAssertTrue(XCTWaiter.wait(for: [XCTNSPredicateExpectation(
-                predicate: NSPredicate(format: "exists == false"), object: picker)], timeout: 10), .completed)
+            XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "exists == false"), object: picker)], timeout: 10), .completed,
+                           "Keyboard picker did not dismiss")
             XCTAssertTrue(add.waitForExistence(timeout: 10), "Not back on installed keyboards list")
             XCTAssertTrue(custom.waitForExistence(timeout: 10), "Custom keyboard not enabled")
         }
