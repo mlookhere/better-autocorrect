@@ -156,7 +156,10 @@ final class PracticeSmokeTests: XCTestCase {
         XCTAssertTrue(settings.navigationBars["Keyboards"].waitForExistence(timeout: 10), "Not on installed keyboards screen")
         let custom = settings.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Better Autocorrect")).firstMatch
         if !custom.exists {
-            let add = settings.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "Add New Keyboard")).firstMatch
+            // Settings may expose this row as a cell or button rather than StaticText.
+            let add = settings.descendants(matching: .any).matching(
+                NSPredicate(format: "label BEGINSWITH[c] %@ OR identifier BEGINSWITH[c] %@",
+                            "Add New Keyboard", "Add New Keyboard")).firstMatch
             reveal(add, in: settings)
             add.tap()
             let available = settings.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Better Autocorrect")).firstMatch
@@ -220,7 +223,23 @@ final class PracticeSmokeTests: XCTestCase {
         XCTAssertTrue(prediction.waitForExistence(timeout: 8), "Missing independent prediction")
         let predicted = String(prediction.label.dropFirst("Prediction ".count))
         prediction.tap()
-        value("teh " + completed + " i " + predicted + " ")
+        let prefix = "teh " + completed + " i " + predicted + " "
+        value(prefix)
+        // Trial auto must actually replace a non-bootstrap typo on Space.
+        let status = app.staticTexts["better.status"]
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@",
+                                                                    "Trial auto", "Bundled"), object: status)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 15), .completed,
+                       "Experimental build and verified bundle must be active")
+        for letter in ["t", "h", "h", "e"] { tap(letter) }
+        value(prefix + "thhe")
+        tap("Space")
+        value(prefix + "the ")
+        tap("Undo correction")
+        value(prefix + "thhe ")
+        for letter in ["t", "h", "h", "e"] { tap(letter) }
+        tap("Space")
+        value(prefix + "thhe thhe ")
         #else
         XCTFail("This test changes keyboard settings and must run on a simulator")
         #endif

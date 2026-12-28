@@ -4,6 +4,11 @@ import AutocorrectCore
 @MainActor
 final class KeyboardViewController: UIInputViewController {
     private let engine = EnglishBaseline.engine()
+    #if BETTER_EXPERIMENTAL_AUTOCORRECT
+    private let experimentalAutomatic = true
+    #else
+    private let experimentalAutomatic = false
+    #endif
     private var expandedPreview: EnglishCorrectionPreview?
     private var dictionaryState = "Starting"
     private let status = UILabel()
@@ -263,8 +268,15 @@ final class KeyboardViewController: UIInputViewController {
     private func correctionDecision(for token: String, at current: DocumentSnapshot) -> CorrectionDecision {
         synchronizeVocabulary(at: current)
         guard allowsCorrection else { return .preserve }
-        let local = sessionVocabulary.decision(for: token, baseline: engine.decision(for: token))
-        return supplementaryVocabulary.decision(for: token, baseline: local)
+        guard !sessionVocabulary.protects(token), !supplementaryVocabulary.protects(token) else {
+            return .preserve
+        }
+        let baseline = engine.decision(for: token)
+        if case .replace = baseline { return baseline }
+        guard !engine.recognizes(token), !engine.protects(token),
+              let target = expandedPreview?.experimentalReplacement(for: token, enabled: experimentalAutomatic)
+        else { return baseline }
+        return .replace(target)
     }
 
     private func toggleSupplementaryVocabulary() {
@@ -426,7 +438,8 @@ final class KeyboardViewController: UIInputViewController {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
         let permission = allowsCorrection ? "Auto allowed" : "Auto blocked"
         let context = current.before == nil ? "Prefix unavailable" : "Prefix visible"
-        status.text = "Better " + version + " · " + permission + " · " + dictionaryState + " · " + context
+        let mode = experimentalAutomatic ? " · Trial auto" : ""
+        status.text = "Better " + version + mode + " · " + permission + " · " + dictionaryState + " · " + context
         if editInterrupted {
             let warning = UILabel()
             warning.text = "Correction interrupted — check text"

@@ -3,7 +3,8 @@ import Foundation
 import CryptoKit
 #endif
 
-/// Immutable, offline candidate preview. No method authorizes an automatic edit.
+/// Immutable, offline candidate preview. Experimental replacement proposals
+/// require explicit test-build opt-in and separate host edit authorization.
 /// Construct off the keyboard's main actor before using the preview in a UI.
 public struct EnglishCorrectionPreview: Sendable {
     public enum ValidationError: Error, Equatable {
@@ -88,6 +89,19 @@ public struct EnglishCorrectionPreview: Sendable {
         let result = facade.assess(lower, previous: previous.flatMap(Self.normalized))
         return Self.tapAlternatives(from: result.research, normalizedToken: lower,
                                     titleCase: token != lower, allowed: vocabulary.candidates)
+    }
+
+    /// Test-only proposal using the existing word-only consensus policy, not a
+    /// calibrated probability. Never use a tap-only suggestion as a replacement.
+    public func experimentalReplacement(for token: String, enabled: Bool = false) -> String? {
+        guard enabled, let lower = Self.normalized(token), token == lower,
+              lower.utf8.count >= 3, !vocabulary.protected.contains(lower),
+              !vocabulary.candidates.contains(lower) else { return nil }
+        let result = facade.assess(lower)
+        guard result.spellingSearchComplete, result.automaticEvidence != nil,
+              case .replace(let target) = result.research,
+              target != lower, vocabulary.candidates.contains(target) else { return nil }
+        return target
     }
 
     /// Shared by the keyboard preview and the word-only evaluation. The caller

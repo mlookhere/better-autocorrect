@@ -5,8 +5,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.1.5"
-    CURRENT_PROJECT_VERSION: "6"
+    MARKETING_VERSION: "0.1.6"
+    CURRENT_PROJECT_VERSION: "7"
     TARGETED_DEVICE_FAMILY: "1,2"
 packages:
   Core:
@@ -45,6 +45,8 @@ targets:
         INFOPLIST_FILE: Keyboard/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         APPLICATION_EXTENSION_API_ONLY: YES
+        # Private trial only. Remove this condition before production promotion.
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) BETTER_EXPERIMENTAL_AUTOCORRECT"
     dependencies:
       - package: Core
         product: AutocorrectCore

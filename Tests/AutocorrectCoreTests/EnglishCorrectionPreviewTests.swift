@@ -19,6 +19,16 @@ struct EnglishCorrectionPreviewTests {
         #expect(engine.suggestions(for: "teh", previous: "a") == ["the"])
     }
 
+    @Test func experimentalAutomaticRequiresExplicitOptIn() throws {
+        let engine = try preview()
+        #expect(engine.experimentalReplacement(for: "thhe") == nil)
+        #expect(engine.experimentalReplacement(for: "thhe", enabled: true) == "the")
+        for token in ["the", "colour", "THHE", "Thhe", "th", "thhe.", "thhe1", "ééé"] {
+            #expect(engine.experimentalReplacement(for: token, enabled: true) == nil)
+        }
+        #expect(engine.suggestions(for: "thhe") == ["the"])
+    }
+
     @Test func preservesProtectedAndUnsupportedInput() throws {
         let engine = try preview()
         #expect(engine.protects("Colour"))
