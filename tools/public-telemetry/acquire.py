@@ -6,6 +6,8 @@ import io
 import json
 from pathlib import Path, PurePosixPath
 import re
+from time import sleep
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 from urllib.parse import urlparse
 from zipfile import ZipFile
@@ -19,10 +21,24 @@ CONTRACTIONS = ("don't","doesn't","didn't","can't","couldn't","wouldn't","should
                 "they're","we're","it's","i'm","i've","you've","we've","you'll","they'll")
 PREVIOUS = ("i","you","we","they","he","she","it","think","know","now","sure","if")
 def fetch(url, limit):
-    with urlopen(Request(url,headers={"User-Agent":"BetterAutocorrect-research/1"}),timeout=60) as stream:
-        data=stream.read(limit+1)
-    if len(data)>limit: raise ValueError("download exceeds bound")
-    return data
+    # Retry transient transport failures only; size and integrity errors fail closed.
+    for attempt in range(3):
+        try:
+            with urlopen(Request(url,headers={"User-Agent":"BetterAutocorrect-research/1"}),timeout=60) as stream:
+                data=stream.read(limit+1)
+            if len(data)>limit: raise ValueError("download exceeds bound")
+            return data
+        except HTTPError as error:
+            if error.code not in {408, 429, 500, 502, 503, 504} or attempt == 2:
+                raise
+        except URLError as error:
+            if not isinstance(error.reason, (TimeoutError, ConnectionError)) or attempt == 2:
+                raise
+        except (TimeoutError, ConnectionError):
+            if attempt == 2:
+                raise
+        sleep(2**attempt)
+    raise AssertionError("unreachable retry state")
 
 def verified(source):
     data=fetch(source["url"],source["size"])
