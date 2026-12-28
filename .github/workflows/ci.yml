@@ -118,10 +118,17 @@ jobs:
           PY
           )"
           xcrun simctl bootstatus "$udid" -b
-          xcodebuild -project BetterAutocorrect.xcodeproj -scheme BetterAutocorrect -configuration Debug \
+          python3 -m unittest discover -s tools -p test_collect_simulator_launch.py
+          if xcodebuild -project BetterAutocorrect.xcodeproj -scheme BetterAutocorrect -configuration Debug \
             -destination "platform=iOS Simulator,id=$udid" -parallel-testing-enabled NO \
             -only-testing:BetterAutocorrectUITests -resultBundlePath PracticeSmoke.xcresult \
-            CODE_SIGNING_ALLOWED=NO test
+            CODE_SIGNING_ALLOWED=NO test; then
+            :
+          else
+            test_status=$?
+            python3 tools/collect_simulator_launch.py "$udid" launch-diagnostics || true
+            exit "$test_status"
+          fi
           xcrun xcresulttool get test-results summary --path PracticeSmoke.xcresult > practice-summary.json
           cat practice-summary.json
           python3 - <<'PY'
@@ -137,4 +144,5 @@ jobs:
           path: |
             PracticeSmoke.xcresult
             practice-summary.json
+            launch-diagnostics
           if-no-files-found: error
