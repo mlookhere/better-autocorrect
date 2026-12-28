@@ -153,10 +153,9 @@ final class PracticeSmokeTests: XCTestCase {
             reveal(row, in: settings)
             row.tap()
         }
-        // Both Settings pages can have the title "Keyboards". The previous
-        // StaticText query tapped the navigation title instead of the row.
-        // Build 6's captured hierarchy identifies the actual row as KEYBOARDS.
-        let installed = settings.cells["KEYBOARDS"].firstMatch
+        // The row contains a real button; the container cell has no valid
+        // activation point (Build 10 simulator hierarchy). Avoid the title.
+        let installed = settings.buttons["KEYBOARDS"].firstMatch
         reveal(installed, in: settings, upward: false)
         installed.tap()
         let add = settings.cells["AddNewKeyboard"].firstMatch
