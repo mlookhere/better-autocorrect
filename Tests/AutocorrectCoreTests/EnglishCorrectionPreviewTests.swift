@@ -29,6 +29,25 @@ struct EnglishCorrectionPreviewTests {
         #expect(engine.suggestions(for: "thhe") == ["the"])
     }
 
+    @Test func experimentalProjectionRejectsIncompleteAndUnattestedResults() throws {
+        let vocabulary = try EnglishVocabulary(candidates: Data("the\n".utf8),
+                                               protection: Data("colour\nthe\n".utf8))
+        let evidence = UnifiedCandidateFacade.AutomaticEvidence(originalMargin: 10,
+                                                                runnerMargin: 3, rawErrorCost: 100)
+        func proposal(_ decision: CorrectionDecision, complete: Bool = true,
+                      evidence: UnifiedCandidateFacade.AutomaticEvidence? = nil) -> String? {
+            EnglishCorrectionPreview.experimentalReplacement(for: "thhe", enabled: true,
+                vocabulary: vocabulary, assessment: .init(baseline: .preserve, research: decision,
+                    candidateTexts: [], spellingSearchComplete: complete, automaticEvidence: evidence))
+        }
+        #expect(proposal(.replace("the"), evidence: evidence) == "the")
+        #expect(proposal(.replace("the"), complete: false, evidence: evidence) == nil)
+        #expect(proposal(.replace("the")) == nil)
+        #expect(proposal(.suggest(["the"]), evidence: evidence) == nil)
+        #expect(proposal(.replace("then"), evidence: evidence) == nil)
+        #expect(proposal(.replace("do not"), evidence: evidence) == nil)
+    }
+
     @Test func preservesProtectedAndUnsupportedInput() throws {
         let engine = try preview()
         #expect(engine.protects("Colour"))

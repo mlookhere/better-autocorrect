@@ -67,6 +67,8 @@ struct Report: Encodable {
     let baseline: Summary
     let expanded: Summary
     let draftLiveWordOnly: LivePolicyAudit
+    // Automatic decisions only, before host restrictions and session vetoes.
+    let trialAutomaticWordOnly: Summary
     let selectedCommercialComparison: SelectedCommercialComparison
     let categories: [String: Summary]
     let candidateVocabulary: Int
@@ -159,7 +161,7 @@ var learned = LearnedConfidence()
 var pairConfidence = PairConfidence()
 var suggestionTraining = SuggestionTraining()
 var typoMapping = LearnedTypoMapping()
-var baseline = Metrics(), expanded = Metrics(), categories: [String: Metrics] = [:]
+var baseline = Metrics(), expanded = Metrics(), trial = Metrics(), categories: [String: Metrics] = [:]
 let liveBaseline = EnglishBaseline.engine()
 var liveAudit = LivePolicyAudit()
 var commercialComparison = SelectedCommercialComparison()
@@ -188,6 +190,19 @@ for row in rows {
     times.append(Double(elapsed.seconds) * 1e6 + Double(elapsed.attoseconds) / 1e12)
     baseline.record(event, result.baseline)
     expanded.record(event, result.research)
+    // Match the trial controller's baseline precedence and additional vetoes.
+    // Do not count suggestions or infer host mutations.
+    let automatic: CorrectionDecision
+    if case .replace = result.baseline {
+        automatic = result.baseline
+    } else if !liveBaseline.recognizes(event.typed), !liveBaseline.protects(event.typed),
+              let target = EnglishCorrectionPreview.experimentalReplacement(for: event.typed,
+                  enabled: true, vocabulary: vocabulary, assessment: result) {
+        automatic = .replace(target)
+    } else {
+        automatic = .preserve
+    }
+    trial.record(event, automatic)
     let live = liveAudit.record(event, baseline: liveBaseline, assessment: result, vocabulary: vocabulary)
     commercialComparison.record(event, draft: live)
     categories[event.category, default: Metrics()].record(event, result.research)
@@ -219,7 +234,8 @@ if trainingOnly {
 }
 times.sort()
 let report = Report(baseline: Summary(baseline), expanded: Summary(expanded),
-    draftLiveWordOnly: liveAudit, selectedCommercialComparison: commercialComparison,
+    draftLiveWordOnly: liveAudit, trialAutomaticWordOnly: Summary(trial),
+    selectedCommercialComparison: commercialComparison,
     categories: categories.mapValues(Summary.init), candidateVocabulary: vocabulary.candidates.count,
     preservationVocabulary: vocabulary.protected.count, targetInVocabulary: targetInVocabulary,
     targetRetrieved: targetRetrieved, protectedErrors: protectedErrors, incompleteSearches: incomplete,

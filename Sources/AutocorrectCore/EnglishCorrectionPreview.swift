@@ -94,10 +94,18 @@ public struct EnglishCorrectionPreview: Sendable {
     /// Test-only proposal using the existing word-only consensus policy, not a
     /// calibrated probability. Never use a tap-only suggestion as a replacement.
     public func experimentalReplacement(for token: String, enabled: Bool = false) -> String? {
+        Self.experimentalReplacement(for: token, enabled: enabled, vocabulary: vocabulary,
+                                     assessment: facade.assess(token))
+    }
+
+    /// Shared with the offline audit so its proposal uses exactly the live filters.
+    static func experimentalReplacement(for token: String, enabled: Bool,
+                                        vocabulary: EnglishVocabulary,
+                                        assessment: @autoclosure () -> UnifiedCandidateFacade.Assessment) -> String? {
         guard enabled, let lower = Self.normalized(token), token == lower,
               lower.utf8.count >= 3, !vocabulary.protected.contains(lower),
               !vocabulary.candidates.contains(lower) else { return nil }
-        let result = facade.assess(lower)
+        let result = assessment()
         guard result.spellingSearchComplete, result.automaticEvidence != nil,
               case .replace(let target) = result.research,
               target != lower, vocabulary.candidates.contains(target) else { return nil }
