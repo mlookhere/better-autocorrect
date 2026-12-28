@@ -159,22 +159,29 @@ final class PracticeSmokeTests: XCTestCase {
         let installed = settings.cells["KEYBOARDS"].firstMatch
         reveal(installed, in: settings, upward: false)
         installed.tap()
-        let add = settings.descendants(matching: .any).matching(
-            NSPredicate(format: "label BEGINSWITH[c] %@ OR identifier BEGINSWITH[c] %@",
-                        "Add New Keyboard", "Add New Keyboard")).firstMatch
+        let add = settings.cells["AddNewKeyboard"].firstMatch
         // Verify the destination by its content, not its ambiguous navigation title.
         XCTAssertTrue(add.waitForExistence(timeout: 10), "Not on installed keyboards list")
-        let custom = settings.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Better Autocorrect")).firstMatch
+        // Build 8 captured the actual picker row: bundle identifier, no space
+        // in the app display label, and a position above the visible viewport.
+        let bundleID = "com.mlookhere.betterautocorrect"
+        let custom = settings.cells.matching(NSPredicate(
+            format: "identifier BEGINSWITH %@ OR label CONTAINS[c] %@ OR label CONTAINS[c] %@",
+            bundleID, "BetterAutocorrect", "Better Autocorrect")).firstMatch
         if !custom.exists {
             reveal(add, in: settings)
             add.tap()
-            let available = settings.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Better Autocorrect")).firstMatch
-            reveal(available, in: settings)
+            let picker = settings.navigationBars["Add New Keyboard"]
+            XCTAssertTrue(picker.waitForExistence(timeout: 10))
+            let available = settings.cells[bundleID].firstMatch
+            reveal(available, in: settings, upward: false)
             available.tap()
+            XCTAssertTrue(XCTWaiter.wait(for: [XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "exists == false"), object: picker)], timeout: 10), .completed)
             XCTAssertTrue(add.waitForExistence(timeout: 10), "Not back on installed keyboards list")
             XCTAssertTrue(custom.waitForExistence(timeout: 10), "Custom keyboard not enabled")
         }
-        let english = settings.cells.containing(NSPredicate(format: "label CONTAINS[c] %@", "English (US)")).firstMatch
+        let english = settings.cells.matching(NSPredicate(format: "label == %@", "English (US)")).firstMatch
         if english.exists {
             english.swipeLeft()
             let delete = settings.buttons["Delete"].firstMatch
@@ -196,7 +203,9 @@ final class PracticeSmokeTests: XCTestCase {
             let globe = app.buttons.matching(NSPredicate(format: "label IN %@", ["Next keyboard", "Next Keyboard", "Emoji"])).firstMatch
             XCTAssertTrue(globe.exists, "Cannot switch to the installed extension")
             globe.press(forDuration: 1.2)
-            let option = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "Better Autocorrect")).firstMatch
+            let option = app.descendants(matching: .any).matching(NSPredicate(
+                format: "label CONTAINS[c] %@ OR label CONTAINS[c] %@",
+                "Better Autocorrect", "BetterAutocorrect")).firstMatch
             XCTAssertTrue(option.waitForExistence(timeout: 5), "Custom keyboard missing from picker")
             option.tap()
         }

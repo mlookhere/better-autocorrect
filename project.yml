@@ -6,7 +6,7 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     MARKETING_VERSION: "0.1.6"
-    CURRENT_PROJECT_VERSION: "8"
+    CURRENT_PROJECT_VERSION: "9"
     # Private trial only. One condition keeps the app and keyboard in agreement.
     SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) BETTER_EXPERIMENTAL_AUTOCORRECT"
     TARGETED_DEVICE_FAMILY: "1,2"
