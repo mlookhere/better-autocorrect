@@ -3,6 +3,8 @@ import argparse
 from copy import copy
 from pathlib import Path, PurePosixPath
 import stat
+import plistlib
+import re
 from zipfile import ZipFile
 
 
@@ -29,6 +31,13 @@ def package(source: Path, output: Path) -> None:
                 raise ValueError("unexpected app archive entry")
         if archive.testzip() is not None:
             raise ValueError("corrupt app archive")
+        app = plistlib.loads(archive.read(APP + "/Info.plist"))
+        keyboard = plistlib.loads(archive.read(KEYBOARD + "/Info.plist"))
+        for key, pattern in (("CFBundleShortVersionString", r"[0-9]+(?:\.[0-9]+){0,2}"),
+                             ("CFBundleVersion", r"[0-9]+")):
+            value = app.get(key)
+            if not isinstance(value, str) or not re.fullmatch(pattern, value) or keyboard.get(key) != value:
+                raise ValueError(f"missing, invalid or mismatched {key}")
         with ZipFile(output, "x") as ipa:
             for entry in entries:
                 packaged = copy(entry)
