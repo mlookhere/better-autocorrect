@@ -80,11 +80,8 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        sessionVocabulary.reset()
-        supplementaryVocabulary.reset()
+        discardDocumentState()
         editInterrupted = false
-        livePreview.reset()
-        receipt = nil
         synchronizeLayout(force: true)
         refreshSuggestions()
     }
@@ -97,11 +94,8 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
-        sessionVocabulary.reset()
-        supplementaryVocabulary.reset()
+        discardDocumentState()
         editInterrupted = false
-        livePreview.reset()
-        receipt = nil
     }
 
     override func textDidChange(_ textInput: (any UITextInput)?) {
@@ -114,8 +108,7 @@ final class KeyboardViewController: UIInputViewController {
     override func selectionDidChange(_ textInput: (any UITextInput)?) {
         super.selectionDidChange(textInput)
         guard isViewLoaded, !isApplyingEdit else { return }
-        let current = snapshot()
-        if current.hasSelection { livePreview.reset() }
+        if snapshot()?.hasSelection == true { livePreview.reset() }
         synchronizeLayout()
         refreshSuggestions()
     }
@@ -127,9 +120,24 @@ final class KeyboardViewController: UIInputViewController {
             textDocumentProxy.isSecureTextEntry != true
     }
 
-    private func snapshot() -> DocumentSnapshot {
+    private func discardDocumentState() {
+        sessionVocabulary.reset()
+        supplementaryVocabulary.reset()
+        livePreview.reset()
+        receipt = nil
+    }
+
+    private func snapshot() -> DocumentSnapshot? {
         let proxy = textDocumentProxy
-        return DocumentSnapshot(id: proxy.documentIdentifier,
+        // UIKit declares a nonoptional UUID, but the Build 11 crash reports
+        // show its Objective-C bridge trapping before a document is connected.
+        // Read the public getter as an object before bridging it to Swift.
+        let selector = #selector(getter: UITextDocumentProxy.documentIdentifier)
+        guard let identifier = proxy.perform(selector)?.takeUnretainedValue() as? NSUUID else {
+            discardDocumentState()
+            return nil
+        }
+        return DocumentSnapshot(id: identifier as UUID,
                                 before: proxy.documentContextBeforeInput,
                                 after: proxy.documentContextAfterInput,
                                 hasSelection: proxy.selectedText?.isEmpty == false,
@@ -231,10 +239,11 @@ final class KeyboardViewController: UIInputViewController {
 
     private func insert(_ value: String) {
         editInterrupted = false
-        let current = snapshot()
-        synchronizeVocabulary(at: current)
-        if allowsCorrection { livePreview.record(value, at: current) }
-        else { livePreview.reset() }
+        if let current = snapshot() {
+            synchronizeVocabulary(at: current)
+            if allowsCorrection { livePreview.record(value, at: current) }
+            else { livePreview.reset() }
+        }
         receipt = nil
         isApplyingEdit = true
         textDocumentProxy.insertText(value)
@@ -247,7 +256,7 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func delete() {
-        synchronizeVocabulary(at: snapshot())
+        if let current = snapshot() { synchronizeVocabulary(at: current) }
         editInterrupted = false
         livePreview.reset()
         receipt = nil
@@ -280,7 +289,7 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func toggleSupplementaryVocabulary() {
-        let current = snapshot()
+        guard let current = snapshot() else { refreshSuggestions(); return }
         synchronizeVocabulary(at: current)
         guard allowsCorrection else { refreshSuggestions(); return }
         if supplementaryVocabulary.state != .disabled {
@@ -294,7 +303,7 @@ final class KeyboardViewController: UIInputViewController {
         Task { @MainActor [weak self] in
             guard let self, self.supplementaryVocabulary.state == .loading else { return }
             let lexicon = await self.requestSupplementaryLexicon()
-            let current = self.snapshot()
+            guard let current = self.snapshot() else { self.refreshSuggestions(); return }
             self.synchronizeVocabulary(at: current)
             if self.supplementaryVocabulary.complete(request: request, documentID: current.id,
                 allowsCorrection: self.allowsCorrection, inputs: lexicon.entries.lazy.map { $0.userInput }) {
@@ -304,7 +313,7 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func commitBoundary(_ separator: String) {
-        let current = snapshot()
+        guard let current = snapshot() else { insert(separator); return }
         synchronizeVocabulary(at: current)
         if let word = PrefixWord(at: current),
            case .replace(let candidate) = correctionDecision(for: word.token, at: current),
@@ -313,15 +322,17 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func keepOriginal(_ word: PrefixWord) {
-        let current = snapshot()
+        guard let current = snapshot() else { refreshSuggestions(); return }
         synchronizeVocabulary(at: current)
         guard allowsCorrection, let before = word.snapshot.before,
               PrefixEdit.matches(current, reference: word.snapshot, prefix: before)
         else { refreshSuggestions(); return }
         let alternatives = previewCandidates(for: word.token, at: current)
         insert(" ")
-        sessionVocabulary.recordPrefixKeep(word, offered: alternatives, after: snapshot(),
-                                           allowsCorrection: allowsCorrection)
+        if let after = snapshot() {
+            sessionVocabulary.recordPrefixKeep(word, offered: alternatives, after: after,
+                                               allowsCorrection: allowsCorrection)
+        }
     }
 
     private func previewCandidates(for token: String, at current: DocumentSnapshot) -> [String] {
@@ -347,7 +358,7 @@ final class KeyboardViewController: UIInputViewController {
     @discardableResult
     private func apply(_ candidate: String, for word: PrefixWord,
                        separator: String = " ", explicit: Bool = false) -> Bool {
-        let current = snapshot()
+        guard let current = snapshot() else { refreshSuggestions(); return false }
         synchronizeVocabulary(at: current)
         guard allowsCorrection, let before = word.snapshot.before,
               PrefixEdit.matches(current, reference: word.snapshot, prefix: before),
@@ -378,7 +389,7 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func undo() {
-        let current = snapshot()
+        guard let current = snapshot() else { refreshSuggestions(); return }
         synchronizeVocabulary(at: current)
         guard allowsCorrection, let receipt, let edit = receipt.undo(at: current) else {
             self.receipt = nil
@@ -402,7 +413,7 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func selectNextWord(_ candidate: String, at initial: DocumentSnapshot) {
-        let current = snapshot()
+        guard let current = snapshot() else { refreshSuggestions(); return }
         synchronizeVocabulary(at: current)
         guard let before = initial.before, PrefixEdit.matches(current, reference: initial, prefix: before),
               receipt == nil, !editInterrupted, allowsCorrection,
@@ -434,10 +445,10 @@ final class KeyboardViewController: UIInputViewController {
     private func refreshSuggestions() {
         clear(suggestions)
         let current = snapshot()
-        synchronizeVocabulary(at: current)
+        if let current { synchronizeVocabulary(at: current) }
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
-        let permission = allowsCorrection ? "Auto allowed" : "Auto blocked"
-        let context = current.before == nil ? "Prefix unavailable" : "Prefix visible"
+        let permission = current != nil && allowsCorrection ? "Auto allowed" : "Auto blocked"
+        let context = current == nil ? "Waiting for document" : (current?.before == nil ? "Prefix unavailable" : "Prefix visible")
         let mode = experimentalAutomatic ? " · Trial auto" : ""
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
         status.text = "Better " + version + " (" + build + ")" + mode + " · " + permission + " · " + dictionaryState + " · " + context
@@ -452,6 +463,7 @@ final class KeyboardViewController: UIInputViewController {
             suggestions.addArrangedSubview(warning)
             return
         }
+        guard let current else { showStatus("Waiting for document"); return }
         if allowsCorrection, let receipt, receipt.undo(at: current) != nil {
             suggestions.addArrangedSubview(key("Undo correction") { [weak self] in self?.undo() })
             return

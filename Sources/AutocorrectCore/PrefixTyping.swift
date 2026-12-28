@@ -70,19 +70,19 @@ public enum PrefixEdit {
     }
 
     public static func perform(_ edit: TextEdit, at initial: DocumentSnapshot,
-                               snapshot: () -> DocumentSnapshot, allowsCorrection: () -> Bool,
+                               snapshot: () -> DocumentSnapshot?, allowsCorrection: () -> Bool,
                                deleteBackward: () -> Void, insertText: (String) -> Void) -> VerifiedHostEdit.Outcome {
         guard allowsBoundary(initial), let before = initial.before, !before.isEmpty,
               (0...34).contains(edit.deleteCount), edit.deleteCount <= before.count,
               !edit.insert.isEmpty, edit.insert.utf8.count <= 34,
-              allowsCorrection(), matches(snapshot(), reference: initial, prefix: before)
+              allowsCorrection(), let fresh = snapshot(), matches(fresh, reference: initial, prefix: before)
         else { return .notStarted }
         var expected = before
         var allowedPrefixes = Set([before])
         var mutated = false
         func canContinue() -> Bool {
-            let state = snapshot()
-            guard allowsCorrection(), compatible(state, reference: initial) else { return false }
+            guard let state = snapshot(), allowsCorrection(),
+                  compatible(state, reference: initial) else { return false }
             if let prefix = state.before { return allowedPrefixes.contains(prefix) }
             return expected.isEmpty
         }
@@ -95,8 +95,8 @@ public enum PrefixEdit {
         }
         guard canContinue() else { return mutated ? .interrupted : .notStarted }
         insertText(edit.insert)
-        let final = snapshot()
-        guard allowsCorrection(), matches(final, reference: initial, prefix: expected + edit.insert)
+        guard let final = snapshot(), allowsCorrection(),
+              matches(final, reference: initial, prefix: expected + edit.insert)
         else { return .interrupted }
         return .completed(final)
     }

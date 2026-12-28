@@ -83,6 +83,38 @@ struct PrefixTypingTests {
         #expect(deletes == 1)
     }
 
+    @Test func unavailableDocumentBeforeEditNeverMutates() throws {
+        let word = try #require(PrefixWord(at: state("teh")))
+        let edit = try #require(word.replacement(with: "the", separator: " "))
+        #expect(PrefixEdit.perform(edit, at: word.snapshot, snapshot: { nil }, allowsCorrection: { true },
+            deleteBackward: { Issue.record("unexpected delete") },
+            insertText: { _ in Issue.record("unexpected insert") }) == .notStarted)
+    }
+
+    @Test func unavailableDocumentDuringEditStopsWithoutRetry() throws {
+        let word = try #require(PrefixWord(at: state("teh")))
+        let edit = try #require(word.replacement(with: "the", separator: " "))
+        var current: DocumentSnapshot? = word.snapshot
+        var deletions = 0
+        let outcome = PrefixEdit.perform(edit, at: word.snapshot, snapshot: { current }, allowsCorrection: { true },
+            deleteBackward: { deletions += 1; current = nil },
+            insertText: { _ in Issue.record("unexpected insert") })
+        #expect(outcome == .interrupted)
+        #expect(deletions == 1)
+    }
+
+    @Test func unavailableDocumentAfterInsertionDoesNotCreateReceipt() throws {
+        let word = try #require(PrefixWord(at: state("hel")))
+        let edit = try #require(word.replacement(with: "hello", separator: " "))
+        var current: DocumentSnapshot? = word.snapshot
+        var insertions: [String] = []
+        let outcome = PrefixEdit.perform(edit, at: word.snapshot, snapshot: { current }, allowsCorrection: { true },
+            deleteBackward: { Issue.record("unexpected delete") },
+            insertText: { insertions.append($0); current = nil })
+        #expect(outcome == .interrupted)
+        #expect(insertions == ["lo "])
+    }
+
     @Test func completionAndNextWordNeverDeleteText() throws {
         var prefix = "hel"
         func snapshot() -> DocumentSnapshot { state(prefix) }
