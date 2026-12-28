@@ -210,6 +210,11 @@ final class PracticeSmokeTests: XCTestCase {
             option.tap()
         }
         XCTAssertTrue(letter.waitForExistence(timeout: 10), "Better keyboard keys not active")
+        let status = app.staticTexts["better.status"]
+        let privateAccess = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == %@", "No Full Access"), object: status)
+        XCTAssertEqual(XCTWaiter.wait(for: [privateAccess], timeout: 10), .completed,
+                       "Active extension must report no Full Access")
         func tap(_ label: String) {
             let button = key(label)
             XCTAssertTrue(button.waitForExistence(timeout: 5), "Missing Better keyboard key: \(label)")
@@ -241,7 +246,6 @@ final class PracticeSmokeTests: XCTestCase {
         let prefix = "teh " + completed + " i " + predicted + " "
         value(prefix)
         // Trial auto must actually replace a non-bootstrap typo on Space.
-        let status = app.staticTexts["better.status"]
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@",
                                                                     "Trial auto", "Bundled"), object: status)
         XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 15), .completed,

@@ -439,7 +439,10 @@ final class KeyboardViewController: UIInputViewController {
         let permission = allowsCorrection ? "Auto allowed" : "Auto blocked"
         let context = current.before == nil ? "Prefix unavailable" : "Prefix visible"
         let mode = experimentalAutomatic ? " · Trial auto" : ""
-        status.text = "Better " + version + mode + " · " + permission + " · " + dictionaryState + " · " + context
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
+        status.text = "Better " + version + " (" + build + ")" + mode + " · " + permission + " · " + dictionaryState + " · " + context
+        // Expose the runtime permission without adding another crowded visual label.
+        status.accessibilityValue = hasFullAccess ? "Full Access" : "No Full Access"
         if editInterrupted {
             let warning = UILabel()
             warning.text = "Correction interrupted — check text"
