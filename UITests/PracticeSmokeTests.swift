@@ -148,24 +148,30 @@ final class PracticeSmokeTests: XCTestCase {
         app.launch()
         let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
         settings.launch()
-        for label in ["General", "Keyboard", "Keyboards"] {
+        for label in ["General", "Keyboard"] {
             let row = settings.staticTexts[label].firstMatch
             reveal(row, in: settings)
             row.tap()
         }
-        XCTAssertTrue(settings.navigationBars["Keyboards"].waitForExistence(timeout: 10), "Not on installed keyboards screen")
+        // Both Settings pages can have the title "Keyboards". The previous
+        // StaticText query tapped the navigation title instead of the row.
+        // Build 6's captured hierarchy identifies the actual row as KEYBOARDS.
+        let installed = settings.cells["KEYBOARDS"].firstMatch
+        reveal(installed, in: settings, upward: false)
+        installed.tap()
+        let add = settings.descendants(matching: .any).matching(
+            NSPredicate(format: "label BEGINSWITH[c] %@ OR identifier BEGINSWITH[c] %@",
+                        "Add New Keyboard", "Add New Keyboard")).firstMatch
+        // Verify the destination by its content, not its ambiguous navigation title.
+        XCTAssertTrue(add.waitForExistence(timeout: 10), "Not on installed keyboards list")
         let custom = settings.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Better Autocorrect")).firstMatch
         if !custom.exists {
-            // Settings may expose this row as a cell or button rather than StaticText.
-            let add = settings.descendants(matching: .any).matching(
-                NSPredicate(format: "label BEGINSWITH[c] %@ OR identifier BEGINSWITH[c] %@",
-                            "Add New Keyboard", "Add New Keyboard")).firstMatch
             reveal(add, in: settings)
             add.tap()
             let available = settings.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Better Autocorrect")).firstMatch
             reveal(available, in: settings)
             available.tap()
-            XCTAssertTrue(settings.navigationBars["Keyboards"].waitForExistence(timeout: 10), "Not back on installed keyboards screen")
+            XCTAssertTrue(add.waitForExistence(timeout: 10), "Not back on installed keyboards list")
             XCTAssertTrue(custom.waitForExistence(timeout: 10), "Custom keyboard not enabled")
         }
         let english = settings.cells.containing(NSPredicate(format: "label CONTAINS[c] %@", "English (US)")).firstMatch
