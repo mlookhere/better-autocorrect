@@ -28,6 +28,8 @@ jobs:
           extension=DerivedData/Build/Products/Debug-iphonesimulator/BetterAutocorrect.app/PlugIns/BetterKeyboard.appex
           test -d "$extension"
           test "$(plutil -extract NSExtension.NSExtensionAttributes.RequestsOpenAccess raw "$extension/Info.plist")" = false
+      - name: Verify embedded simulator English resources
+        run: python3 tools/verify_bundled_english.py DerivedData/Build/Products/Debug-iphonesimulator/BetterAutocorrect.app/PlugIns/BetterKeyboard.appex/live-english
       - name: Verify containing-app orientation metadata
         run: |
           app=DerivedData/Build/Products/Debug-iphonesimulator/BetterAutocorrect.app
@@ -60,20 +62,26 @@ jobs:
           test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mlookhere.betterautocorrect
           test "$(plutil -extract CFBundleIdentifier raw "$extension/Info.plist")" = com.mlookhere.betterautocorrect.keyboard
           test "$(plutil -extract NSExtension.NSExtensionAttributes.RequestsOpenAccess raw "$extension/Info.plist")" = false
+      - name: Verify embedded device English resources
+        run: python3 tools/verify_bundled_english.py DeviceDerivedData/Build/Products/Release-iphoneos/BetterAutocorrect.app/PlugIns/BetterKeyboard.appex/live-english
+      - name: Test unsigned IPA packaging
+        run: python3 -m unittest discover -s tools -p test_package_unsigned_ipa.py
       - name: Prepare unsigned device signing handoff
-        if: github.event_name == 'push'
+        env:
+          SOURCE_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           mkdir device-handoff
           app=DeviceDerivedData/Build/Products/Release-iphoneos/BetterAutocorrect.app
           ditto -c -k --keepParent "$app" device-handoff/BetterAutocorrect-unsigned-iphoneos.zip
+          python3 tools/package_unsigned_ipa.py device-handoff/BetterAutocorrect-unsigned-iphoneos.zip device-handoff/BetterAutocorrect-UNSIGNED.ipa
           {
             printf 'commit=%s\nconfiguration=Release\nplatform=iphoneos\nsigning=disabled\n' "$(git rev-parse HEAD)"
+            printf 'source_head=%s\nevent=%s\nversion=%s\nbuild=%s\n' "$SOURCE_HEAD" "$GITHUB_EVENT_NAME" "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" "$(plutil -extract CFBundleVersion raw "$app/Info.plist")"
             xcodebuild -version
             printf 'sdk=%s\n' "$(xcrun --sdk iphoneos --show-sdk-version)"
           } > device-handoff/build-info.txt
-          (cd device-handoff && shasum -a 256 BetterAutocorrect-unsigned-iphoneos.zip > SHA256SUMS)
+          (cd device-handoff && shasum -a 256 BetterAutocorrect-unsigned-iphoneos.zip BetterAutocorrect-UNSIGNED.ipa > SHA256SUMS)
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'push'
         with:
           name: unsigned-iphoneos-handoff
           path: device-handoff/
@@ -110,16 +118,23 @@ jobs:
           PY
           )"
           xcrun simctl bootstatus "$udid" -b
-          xcodebuild -project BetterAutocorrect.xcodeproj -scheme BetterAutocorrect -configuration Debug \
+          python3 -m unittest discover -s tools -p test_collect_simulator_launch.py
+          if xcodebuild -project BetterAutocorrect.xcodeproj -scheme BetterAutocorrect -configuration Debug \
             -destination "platform=iOS Simulator,id=$udid" -parallel-testing-enabled NO \
             -only-testing:BetterAutocorrectUITests -resultBundlePath PracticeSmoke.xcresult \
-            CODE_SIGNING_ALLOWED=NO test
+            CODE_SIGNING_ALLOWED=NO test; then
+            :
+          else
+            test_status=$?
+            python3 tools/collect_simulator_launch.py "$udid" launch-diagnostics || true
+            exit "$test_status"
+          fi
           xcrun xcresulttool get test-results summary --path PracticeSmoke.xcresult > practice-summary.json
           cat practice-summary.json
           python3 - <<'PY'
           import json
           report = json.load(open("practice-summary.json"))
-          assert report["totalTestCount"] == 3 and report["passedTests"] == 3
+          assert report["totalTestCount"] == 4 and report["passedTests"] == 4
           assert report["failedTests"] == 0 and report["skippedTests"] == 0
           PY
       - uses: actions/upload-artifact@v4
@@ -129,4 +144,5 @@ jobs:
           path: |
             PracticeSmoke.xcresult
             practice-summary.json
+            launch-diagnostics
           if-no-files-found: error

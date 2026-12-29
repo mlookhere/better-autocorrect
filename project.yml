@@ -5,8 +5,10 @@ options:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "0.1.6"
+    CURRENT_PROJECT_VERSION: "14"
+    # Private trial only. One condition keeps the app and keyboard in agreement.
+    SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) BETTER_EXPERIMENTAL_AUTOCORRECT"
     TARGETED_DEVICE_FAMILY: "1,2"
 packages:
   Core:
@@ -36,6 +38,9 @@ targets:
       - path: Keyboard
         excludes:
           - Info.plist
+      - path: data/live-english
+        type: folder
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.mlookhere.betterautocorrect.keyboard

@@ -71,6 +71,25 @@ public struct BigramContext: Sendable {
             pairs += 1
         }
         guard pairs > 0 else { throw ValidationError.empty }
+        self.init(validatedCounts: counts, pairs: pairs)
+    }
+
+    /// Typed observed counts, independent of any research file format.
+    public init(counts: [String: [String: UInt64]]) throws {
+        var pairs = 0
+        for (previous, following) in counts {
+            guard Self.valid(previous[...]), !following.isEmpty,
+                  following.count <= 500_000 - pairs else { throw ValidationError.invalidRow }
+            for (word, count) in following {
+                guard Self.valid(word[...]), count > 0 else { throw ValidationError.invalidRow }
+            }
+            pairs += following.count
+        }
+        guard pairs > 0 else { throw ValidationError.empty }
+        self.init(validatedCounts: counts, pairs: pairs)
+    }
+
+    private init(validatedCounts counts: [String: [String: UInt64]], pairs: Int) {
         observedPairCount = pairs
         histories = counts.mapValues { values in
             let total = values.keys.sorted().reduce(0.0) { $0 + Double(values[$1, default: 0]) }
@@ -80,6 +99,23 @@ public struct BigramContext: Sendable {
 
     public func count(previous: String, word: String) -> UInt64 {
         histories[previous]?.counts[word] ?? 0
+    }
+
+    /// Explicit next-word candidates from observed adjacent counts. Missing
+    /// history produces no prediction; lexical ties are deterministic.
+    public func nextWords(previous: String, allowed: Set<String>, limit: Int = 3) -> [String] {
+        guard (1...3).contains(limit), let history = histories[previous] else { return [] }
+        var best: [(word: String, count: UInt64)] = []
+        for (word, count) in history.counts where count > 0 && allowed.contains(word) {
+            let index = best.firstIndex {
+                count > $0.count || (count == $0.count && word < $0.word)
+            } ?? best.endIndex
+            if index < limit {
+                best.insert((word, count), at: index)
+                if best.count > limit { best.removeLast() }
+            }
+        }
+        return best.map(\.word)
     }
 
     /// Log-lift of an observed pair relative to a compatible unigram prior.

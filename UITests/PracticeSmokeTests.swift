@@ -55,8 +55,16 @@ final class PracticeSmokeTests: XCTestCase {
         compare.tap()
         reveal(baseline, in: app)
         XCTAssertTrue(baseline.label.contains("Would replace: the"))
+        let loading = app.descendants(matching: .any)["comparison.loading"].firstMatch
+        if loading.exists {
+            let finished = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: loading)
+            XCTAssertEqual(XCTWaiter.wait(for: [finished], timeout: 45), .completed,
+                           "Expanded dictionary verification did not finish")
+        }
+        XCTAssertFalse(app.descendants(matching: .any)["comparison.unavailable"].firstMatch.exists)
         reveal(research, in: app)
-        XCTAssertTrue(research.exists)
+        XCTAssertTrue(research.label.contains("Draft keyboard decision"))
+        XCTAssertTrue(research.label.contains("Would replace: the"))
         reveal(token, in: app, upward: false)
         XCTAssertEqual(token.value as? String, "teh")
         let clear = app.buttons["comparison.clear"]
@@ -68,6 +76,17 @@ final class PracticeSmokeTests: XCTestCase {
         XCTAssertFalse(research.exists)
         reveal(token, in: app, upward: false)
         XCTAssertEqual(token.value as? String, token.placeholderValue)
+
+        token.tap()
+        token.typeText("colour")
+        token.typeText("\n")
+        reveal(compare, in: app)
+        compare.tap()
+        let protection = app.descendants(matching: .any)["comparison.protection"].firstMatch
+        reveal(protection, in: app)
+        XCTAssertTrue(protection.label.contains("Protected"))
+        reveal(research, in: app, upward: false)
+        XCTAssertTrue(research.label.contains("Preserve original"))
     }
 
     @MainActor
@@ -117,6 +136,152 @@ final class PracticeSmokeTests: XCTestCase {
             XCTAssertNotNil(field.placeholderValue)
             XCTAssertEqual(field.value as? String, field.placeholderValue)
         }
+    }
+
+    /// Exercise the installed extension, not XCUI's system typing service.
+    /// Only modifies the disposable simulator's enabled keyboards.
+    @MainActor
+    func testZStandaloneKeyboardWithoutAppleEnglish() {
+        #if targetEnvironment(simulator)
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        settings.launch()
+        for label in ["General", "Keyboard"] {
+            let row = settings.staticTexts[label].firstMatch
+            reveal(row, in: settings)
+            row.tap()
+        }
+        // The row contains a real button; the container cell has no valid
+        // activation point (Build 10 simulator hierarchy). Avoid the title.
+        let installed = settings.buttons["KEYBOARDS"].firstMatch
+        reveal(installed, in: settings, upward: false)
+        installed.tap()
+        let add = settings.cells["AddNewKeyboard"].firstMatch
+        // Verify the destination by its content, not its ambiguous navigation title.
+        XCTAssertTrue(add.waitForExistence(timeout: 10), "Not on installed keyboards list")
+        // Build 8 captured the actual picker row: bundle identifier, no space
+        // in the app display label, and a position above the visible viewport.
+        let bundleID = "com.mlookhere.betterautocorrect"
+        let custom = settings.cells.matching(NSPredicate(
+            format: "identifier BEGINSWITH %@ OR label CONTAINS[c] %@ OR label CONTAINS[c] %@",
+            bundleID, "BetterAutocorrect", "Better Autocorrect")).firstMatch
+        if !custom.exists {
+            reveal(add, in: settings)
+            add.tap()
+            let picker = settings.navigationBars["Add New Keyboard"]
+            XCTAssertTrue(picker.waitForExistence(timeout: 10))
+            let available = settings.cells[bundleID].firstMatch
+            reveal(available, in: settings, upward: false)
+            available.tap()
+            XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "exists == false"), object: picker)], timeout: 10), .completed,
+                           "Keyboard picker did not dismiss")
+            XCTAssertTrue(add.waitForExistence(timeout: 10), "Not back on installed keyboards list")
+            XCTAssertTrue(custom.waitForExistence(timeout: 10), "Custom keyboard not enabled")
+        }
+        let english = settings.cells.matching(NSPredicate(format: "label == %@", "English (US)")).firstMatch
+        if english.exists {
+            english.swipeLeft()
+            let delete = settings.buttons["Delete"].firstMatch
+            XCTAssertTrue(delete.waitForExistence(timeout: 5), "Could not remove Apple English")
+            delete.tap()
+            let removed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: english)
+            XCTAssertEqual(XCTWaiter.wait(for: [removed], timeout: 10), .completed, "Apple English remains installed")
+        }
+        XCTAssertFalse(settings.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "English (US)")).firstMatch.exists, "Apple English remains visible")
+        XCTAssertTrue(custom.exists, "Custom keyboard must remain installed")
+
+        app.activate()
+        let editor = app.textViews["practice.editor"]
+        reveal(editor, in: app)
+        editor.tap()
+        let key = { (label: String) in app.buttons["better.key." + label].firstMatch }
+        let letter = key("t")
+        if !letter.waitForExistence(timeout: 8) {
+            let globe = app.buttons.matching(NSPredicate(format: "label IN %@", ["Next keyboard", "Next Keyboard", "Emoji"])).firstMatch
+            XCTAssertTrue(globe.exists, "Cannot switch to the installed extension")
+            globe.press(forDuration: 1.2)
+            let option = app.descendants(matching: .any).matching(NSPredicate(
+                format: "label CONTAINS[c] %@ OR label CONTAINS[c] %@",
+                "Better Autocorrect", "BetterAutocorrect")).firstMatch
+            XCTAssertTrue(option.waitForExistence(timeout: 5), "Custom keyboard missing from picker")
+            option.tap()
+        }
+        XCTAssertTrue(letter.waitForExistence(timeout: 10), "Better keyboard keys not active")
+        let status = key("Next keyboard")
+        let privateAccess = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value BEGINSWITH %@", "No Full Access"), object: status)
+        XCTAssertEqual(XCTWaiter.wait(for: [privateAccess], timeout: 10), .completed,
+                       "Active extension must report no Full Access")
+        func tap(_ label: String) {
+            let button = key(label)
+            XCTAssertTrue(button.waitForExistence(timeout: 5), "Missing Better keyboard key: \(label)")
+            button.tap()
+        }
+        func value(_ expected: String) {
+            let matches = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", expected), object: editor)
+            XCTAssertEqual(XCTWaiter.wait(for: [matches], timeout: 8), .completed)
+        }
+        for letter in ["t", "e", "h"] { tap(letter) }
+        value("teh")
+        XCTAssertTrue(key("Suggestion the").waitForExistence(timeout: 5))
+        tap("Space")
+        value("the ")
+        tap("Undo correction")
+        value("teh ")
+        for letter in ["h", "e", "l"] { tap(letter) }
+        let completion = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "better.key.Suggestion hel")).firstMatch
+        XCTAssertTrue(completion.waitForExistence(timeout: 8), "Missing independent completion")
+        let completed = String(completion.label.dropFirst("Suggestion ".count))
+        completion.tap()
+        value("teh " + completed + " ")
+        tap("i")
+        tap("Space")
+        let prediction = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "better.key.Prediction ")).firstMatch
+        XCTAssertTrue(prediction.waitForExistence(timeout: 8), "Missing independent prediction")
+        let predicted = String(prediction.label.dropFirst("Prediction ".count))
+        prediction.tap()
+        let prefix = "teh " + completed + " i " + predicted + " "
+        value(prefix)
+        // Trial auto must actually replace a non-bootstrap typo on Space.
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value CONTAINS %@ AND value CONTAINS %@",
+                                                                    "Trial auto", "Bundled"), object: status)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 15), .completed,
+                       "Experimental build and verified bundle must be active")
+        for letter in ["t", "h", "h", "e"] { tap(letter) }
+        value(prefix + "thhe")
+        tap("Space")
+        value(prefix + "the ")
+        tap("Undo correction")
+        value(prefix + "thhe ")
+        for letter in ["t", "h", "h", "e"] { tap(letter) }
+        tap("Space")
+        value(prefix + "thhe thhe ")
+
+        // Verify actual extension geometry, both symbol pages and literal editing.
+        XCTAssertGreaterThan(key("Space").frame.width, key("t").frame.width * 4)
+        XCTAssertGreaterThan(key("Shift").frame.width, key("t").frame.width)
+        XCTAssertGreaterThan(key("Delete").frame.width, key("t").frame.width)
+        XCTAssertGreaterThan(key("a").frame.minX, key("q").frame.minX)
+        tap("Switch letters and symbols")
+        XCTAssertTrue(key("1").waitForExistence(timeout: 5))
+        XCTAssertTrue(key("@").exists)
+        tap("1")
+        tap("Switch symbol page")
+        XCTAssertTrue(key("[").waitForExistence(timeout: 5))
+        XCTAssertTrue(key("€").exists)
+        tap("[")
+        value(prefix + "thhe thhe 1[")
+        tap("Delete")
+        tap("Delete")
+        tap("Switch letters and symbols")
+        XCTAssertTrue(key("q").waitForExistence(timeout: 5))
+        value(prefix + "thhe thhe ")
+        #else
+        XCTFail("This test changes keyboard settings and must run on a simulator")
+        #endif
     }
 
     @MainActor

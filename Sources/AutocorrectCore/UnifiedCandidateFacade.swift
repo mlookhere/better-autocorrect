@@ -1,10 +1,19 @@
 /// Research-only comparison. Never applies a decision to a document.
 public struct UnifiedCandidateFacade: Sendable {
+    /// Observable evidence for an already authorized *research* replacement.
+    /// No intended word or label enters this record.
+    public struct AutomaticEvidence: Equatable, Sendable {
+        public let originalMargin: Double
+        public let runnerMargin: Double
+        public let rawErrorCost: Int
+    }
+
     public struct Assessment: Equatable, Sendable {
         public let baseline: CorrectionDecision
         public let research: CorrectionDecision
         public let candidateTexts: [String]
         public let spellingSearchComplete: Bool
+        public let automaticEvidence: AutomaticEvidence?
     }
 
     private let baseline: CorrectionEngine
@@ -18,12 +27,24 @@ public struct UnifiedCandidateFacade: Sendable {
     public init(pack: ResearchLanguagePack, prior: FrequencyPrior, context: BigramContext,
                 protection: ProtectedVocabulary, contractions: ContractionRules,
                 baseline: CorrectionEngine = EnglishBaseline.engine()) throws {
-        index = try IndexedLexicon(entries: pack.entries.map {
-            .init(word: $0.word, frequency: prior.count(for: $0.word))
-        })
-        trie = try TwoEditLexicon(entries: pack.entries.map {
-            .init(word: $0.word, frequency: prior.count(for: $0.word))
-        })
+        try self.init(vocabulary: Set(pack.entries.map(\.word)), prior: prior,
+                      context: context, protection: protection, contractions: contractions,
+                      baseline: baseline)
+    }
+
+    /// Candidate vocabulary is supplied separately from observed frequency evidence.
+    /// The caller is responsible for provenance and independent policy validation.
+    public init(vocabulary: Set<String>, prior: FrequencyPrior, context: BigramContext,
+                protection: ProtectedVocabulary, contractions: ContractionRules,
+                baseline: CorrectionEngine = EnglishBaseline.engine()) throws {
+        guard !vocabulary.isEmpty, vocabulary.count <= 250_000 else {
+            throw FrequencyPrior.ValidationError.invalidVocabulary
+        }
+        let entries = vocabulary.sorted().map { word in
+            IndexedLexicon.Entry(word: word, frequency: prior.count(for: word))
+        }
+        index = try IndexedLexicon(entries: entries)
+        trie = try TwoEditLexicon(entries: entries.map { .init(word: $0.word, frequency: $0.frequency) })
         self.prior = prior
         self.context = context
         self.protection = protection
@@ -35,9 +56,9 @@ public struct UnifiedCandidateFacade: Sendable {
                        maxVisited: Int = 50_000, maxMatches: Int = 1_024) -> Assessment {
         let current = baseline.decision(for: typed)
         func result(_ decision: CorrectionDecision = .preserve, candidates: [String] = [],
-                    complete: Bool = true) -> Assessment {
+                    complete: Bool = true, evidence: AutomaticEvidence? = nil) -> Assessment {
             .init(baseline: current, research: decision, candidateTexts: candidates,
-                  spellingSearchComplete: complete)
+                  spellingSearchComplete: complete, automaticEvidence: evidence)
         }
         guard !keep, (2...32).contains(typed.utf8.count),
               typed.utf8.allSatisfy({ (97...122).contains($0) }),
@@ -76,8 +97,15 @@ public struct UnifiedCandidateFacade: Sendable {
         let candidates = Self.unique(structuralCandidates + single.ranked.map(\.word) + (expanded?.ranked.map(\.word) ?? []))
         // Structural candidates are not scored on the spelling scale. They veto promotion,
         // and deterministic family order is a display policy, not calibrated confidence.
-        if complete, structuralCandidates.isEmpty, case .replace = spelling {
-            return result(spelling, candidates: candidates)
+        if complete, structuralCandidates.isEmpty, case .replace(let target) = spelling {
+            let evidence: AutomaticEvidence?
+            if let expanded, let a = single.marginOverOriginal, let b = expanded.marginOverOriginal,
+               let cost = KeyboardErrorCost.cost(typed: typed, candidate: target) {
+                evidence = .init(originalMargin: min(a, b),
+                    runnerMargin: min(single.marginOverRunnerUp ?? a, expanded.marginOverRunnerUp ?? b),
+                    rawErrorCost: cost)
+            } else { evidence = nil }
+            return result(spelling, candidates: candidates, evidence: evidence)
         }
         return result(Self.suggest(structural + Self.alternatives(spelling)), candidates: candidates, complete: complete)
     }
