@@ -24,6 +24,13 @@ public struct PrefixWord: Equatable, Sendable {
 
     public var canReplace: Bool { PrefixEdit.allowsBoundary(snapshot) }
 
+    /// Reuse the observed prefix; never borrow context from another document
+    /// or infer a prior word across a line break or ambiguous boundary.
+    public var previousToken: String? {
+        guard let before = snapshot.before, before.hasSuffix(token) else { return nil }
+        return NextWordInsertion.previousToken(before: String(before.dropLast(token.count)))
+    }
+
     public func replacement(with candidate: String, separator: String) -> TextEdit? {
         guard canReplace, candidate != token, (1...32).contains(candidate.utf8.count),
               candidate.utf8.allSatisfy(Self.isLetter), TrackedWord.isCommitSeparator(separator)
@@ -63,7 +70,7 @@ public enum PrefixEdit {
 
     public static func nextWord(_ candidate: String, offered: [String], at current: DocumentSnapshot) -> TextEdit? {
         guard allowsBoundary(current), let before = current.before, before.last == " ",
-              before.dropLast().last?.isWhitespace == false, offered.prefix(2).contains(candidate),
+              before.dropLast().last?.isWhitespace == false, offered.prefix(3).contains(candidate),
               (1...32).contains(candidate.utf8.count), candidate.utf8.allSatisfy({ (97...122).contains($0) })
         else { return nil }
         return TextEdit(deleteCount: 0, insert: candidate + " ")

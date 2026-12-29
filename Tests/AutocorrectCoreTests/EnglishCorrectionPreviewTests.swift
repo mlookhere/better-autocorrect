@@ -29,6 +29,23 @@ struct EnglishCorrectionPreviewTests {
         #expect(engine.suggestions(for: "thhe") == ["the"])
     }
 
+    @Test func precedingWordChangesExperimentalChoice() throws {
+        // Same misspelling and priors. Only the immediately preceding word differs.
+        let evidence = try EnglishFrequencyEvidence(
+            unigrams: Data("car\t1000000\ncart\t1000000\ndrive\t10000000\npush\t10000000\n".utf8),
+            bigrams: Data("drive\tcar\t900000\npush\tcart\t900000\n".utf8))
+        let vocabulary = try EnglishVocabulary(candidates: Data("car\ncart\ndrive\npush\n".utf8),
+                                               protection: Data("car\ncart\ndrive\npush\n".utf8))
+        let engine = try EnglishCorrectionPreview(evidence: evidence, vocabulary: vocabulary)
+        #expect(engine.experimentalReplacement(for: "carr", enabled: true) == nil)
+        #expect(engine.experimentalReplacement(for: "carr", previous: "drive", enabled: true) == "car")
+        #expect(engine.experimentalReplacement(for: "carr", previous: "push", enabled: true) == "cart")
+        #expect(engine.experimentalReplacement(for: "carr", previous: "Drive", enabled: true) == "car")
+        #expect(engine.experimentalReplacement(for: "carr", previous: "unknown", enabled: true) == nil)
+        #expect(engine.experimentalReplacement(for: "carr", previous: "drive") == nil)
+        #expect(engine.experimentalReplacement(for: "car", previous: "push", enabled: true) == nil)
+    }
+
     @Test func experimentalProjectionRejectsIncompleteAndUnattestedResults() throws {
         let vocabulary = try EnglishVocabulary(candidates: Data("the\n".utf8),
                                                protection: Data("colour\nthe\n".utf8))

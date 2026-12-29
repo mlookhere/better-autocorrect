@@ -27,6 +27,16 @@ struct PrefixTypingTests {
         #expect(midword.replacement(with: "the", separator: " ") == nil)
     }
 
+    @Test func precedingWordComesOnlyFromCurrentVisiblePrefix() {
+        #expect(PrefixWord(at: state("please drive carr"))?.previousToken == "drive")
+        #expect(PrefixWord(at: state("push carr"))?.previousToken == "push")
+        #expect(PrefixWord(at: state("Drive carr"))?.previousToken == "Drive")
+        for input in ["carr", "drive\ncarr", "drive  carr", "drive. carr", "123 carr"] {
+            #expect(PrefixWord(at: state(input))?.previousToken == nil)
+        }
+        #expect(PrefixWord(at: state("drive carr", selected: true)) == nil)
+    }
+
     @Test func correctionAndUndoOperateOnPrefixEvenWithUnknownSuffix() throws {
         var prefix = "existing teh"
         let hiddenSuffix = "unchanged"

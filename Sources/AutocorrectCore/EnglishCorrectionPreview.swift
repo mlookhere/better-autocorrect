@@ -91,11 +91,13 @@ public struct EnglishCorrectionPreview: Sendable {
                                     titleCase: token != lower, allowed: vocabulary.candidates)
     }
 
-    /// Test-only proposal using the existing word-only consensus policy, not a
-    /// calibrated probability. Never use a tap-only suggestion as a replacement.
-    public func experimentalReplacement(for token: String, enabled: Bool = false) -> String? {
+    /// Private-trial proposal using one/two-edit consensus and observed
+    /// preceding-word evidence, not a calibrated probability. Missing context
+    /// is neutral; the existing word-only benchmark uses the default nil.
+    public func experimentalReplacement(for token: String, previous: String? = nil,
+                                        enabled: Bool = false) -> String? {
         Self.experimentalReplacement(for: token, enabled: enabled, vocabulary: vocabulary,
-                                     assessment: facade.assess(token))
+                                     assessment: facade.assess(token, previous: previous.flatMap(Self.normalized)))
     }
 
     /// Shared with the offline audit so its proposal uses exactly the live filters.

@@ -210,9 +210,9 @@ final class PracticeSmokeTests: XCTestCase {
             option.tap()
         }
         XCTAssertTrue(letter.waitForExistence(timeout: 10), "Better keyboard keys not active")
-        let status = app.staticTexts["better.status"]
+        let status = key("Next keyboard")
         let privateAccess = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "value == %@", "No Full Access"), object: status)
+            predicate: NSPredicate(format: "value BEGINSWITH %@", "No Full Access"), object: status)
         XCTAssertEqual(XCTWaiter.wait(for: [privateAccess], timeout: 10), .completed,
                        "Active extension must report no Full Access")
         func tap(_ label: String) {
@@ -246,7 +246,7 @@ final class PracticeSmokeTests: XCTestCase {
         let prefix = "teh " + completed + " i " + predicted + " "
         value(prefix)
         // Trial auto must actually replace a non-bootstrap typo on Space.
-        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@",
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value CONTAINS %@ AND value CONTAINS %@",
                                                                     "Trial auto", "Bundled"), object: status)
         XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 15), .completed,
                        "Experimental build and verified bundle must be active")
@@ -258,6 +258,26 @@ final class PracticeSmokeTests: XCTestCase {
         value(prefix + "thhe ")
         for letter in ["t", "h", "h", "e"] { tap(letter) }
         tap("Space")
+        value(prefix + "thhe thhe ")
+
+        // Verify actual extension geometry, both symbol pages and literal editing.
+        XCTAssertGreaterThan(key("Space").frame.width, key("t").frame.width * 4)
+        XCTAssertGreaterThan(key("Shift").frame.width, key("t").frame.width)
+        XCTAssertGreaterThan(key("Delete").frame.width, key("t").frame.width)
+        XCTAssertGreaterThan(key("a").frame.minX, key("q").frame.minX)
+        tap("Switch letters and symbols")
+        XCTAssertTrue(key("1").waitForExistence(timeout: 5))
+        XCTAssertTrue(key("@").exists)
+        tap("1")
+        tap("Switch symbol page")
+        XCTAssertTrue(key("[").waitForExistence(timeout: 5))
+        XCTAssertTrue(key("€").exists)
+        tap("[")
+        value(prefix + "thhe thhe 1[")
+        tap("Delete")
+        tap("Delete")
+        tap("Switch letters and symbols")
+        XCTAssertTrue(key("q").waitForExistence(timeout: 5))
         value(prefix + "thhe thhe ")
         #else
         XCTFail("This test changes keyboard settings and must run on a simulator")

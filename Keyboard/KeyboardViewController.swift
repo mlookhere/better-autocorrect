@@ -11,57 +11,68 @@ final class KeyboardViewController: UIInputViewController {
     #endif
     private var expandedPreview: EnglishCorrectionPreview?
     private var dictionaryState = "Starting"
-    private let status = UILabel()
+    private var switchKey: UIButton?
+    private var keyboardHeight: NSLayoutConstraint?
     private var sessionVocabulary = SessionVocabulary()
-    private var supplementaryVocabulary = SupplementaryVocabulary()
     private var livePreview = LiveTypingPreview()
     private var receipt: PrefixReceipt?
     private var isApplyingEdit = false
     private var editInterrupted = false
     private var shifted = false
-    private var symbols = false
+    private enum Page: Equatable { case letters, numbers, symbols }
+    private var page = Page.letters
     private var lastKeyboardType: UIKeyboardType?
     private var lastNeedsGlobe = false
 
     private let rows = UIStackView()
     private let suggestions = UIStackView()
+    private let utility = UIStackView()
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .secondarySystemBackground
+        view.backgroundColor = UIColor { traits in
+            UIColor(white: traits.userInterfaceStyle == .dark ? 0.12 : 0.84, alpha: 1)
+        }
+        for stack in [rows, suggestions, utility] {
+            stack.translatesAutoresizingMaskIntoConstraints = false
+            view.addSubview(stack)
+        }
         rows.axis = .vertical
         rows.distribution = .fillEqually
-        rows.spacing = 5
-        rows.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(rows)
-        status.translatesAutoresizingMaskIntoConstraints = false
-        status.font = .systemFont(ofSize: 10)
-        status.textColor = .secondaryLabel
-        status.textAlignment = .center
-        status.adjustsFontSizeToFitWidth = true
-        status.minimumScaleFactor = 0.7
-        status.accessibilityIdentifier = "better.status"
-        view.addSubview(status)
-        let height = view.heightAnchor.constraint(equalToConstant: 250)
-        height.priority = .defaultHigh
-        NSLayoutConstraint.activate([
-            height,
-            status.topAnchor.constraint(equalTo: view.topAnchor, constant: 2),
-            status.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 4),
-            status.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -4),
-            status.heightAnchor.constraint(equalToConstant: 15),
-            rows.topAnchor.constraint(equalTo: status.bottomAnchor, constant: 2),
-            rows.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -5),
-            rows.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 4),
-            rows.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -4)
-        ])
+        rows.spacing = 0
         suggestions.axis = .horizontal
         suggestions.distribution = .fillEqually
-        suggestions.spacing = 4
         suggestions.accessibilityIdentifier = "better.suggestions"
+        utility.axis = .horizontal
+        let height = view.heightAnchor.constraint(equalToConstant: 302)
+        height.priority = .defaultHigh
+        keyboardHeight = height
+        NSLayoutConstraint.activate([
+            height,
+            suggestions.topAnchor.constraint(equalTo: view.topAnchor),
+            suggestions.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 4),
+            suggestions.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -4),
+            suggestions.heightAnchor.constraint(equalToConstant: 42),
+            rows.topAnchor.constraint(equalTo: suggestions.bottomAnchor),
+            rows.bottomAnchor.constraint(equalTo: utility.topAnchor),
+            rows.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 4),
+            rows.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -4),
+            utility.leadingAnchor.constraint(equalTo: rows.leadingAnchor),
+            utility.trailingAnchor.constraint(equalTo: rows.trailingAnchor),
+            utility.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            utility.heightAnchor.constraint(equalToConstant: 40)
+        ])
         synchronizeLayout(force: true)
         refreshSuggestions()
         prepareExpandedPreview()
+    }
+
+    override func viewWillLayoutSubviews() {
+        super.viewWillLayoutSubviews()
+        let compact = traitCollection.verticalSizeClass == .compact ||
+            (traitCollection.userInterfaceIdiom == .phone && view.bounds.width > 600)
+        let height: CGFloat = compact ? 236 : (view.bounds.width >= 600 ? 320 : 302)
+        if keyboardHeight?.constant != height { keyboardHeight?.constant = height }
     }
 
     private func prepareExpandedPreview() {
@@ -122,7 +133,6 @@ final class KeyboardViewController: UIInputViewController {
 
     private func discardDocumentState() {
         sessionVocabulary.reset()
-        supplementaryVocabulary.reset()
         livePreview.reset()
         receipt = nil
     }
@@ -149,7 +159,7 @@ final class KeyboardViewController: UIInputViewController {
         let globe = needsInputModeSwitchKey
         guard force || type != lastKeyboardType || globe != lastNeedsGlobe else { return }
         if type != lastKeyboardType {
-            symbols = [.numberPad, .decimalPad, .phonePad, .asciiCapableNumberPad, .numbersAndPunctuation].contains(type)
+            page = [.numberPad, .decimalPad, .phonePad, .asciiCapableNumberPad, .numbersAndPunctuation].contains(type) ? .numbers : .letters
             shifted = false
             livePreview.reset()
             receipt = nil
@@ -166,75 +176,126 @@ final class KeyboardViewController: UIInputViewController {
         }
     }
 
-    private func key(_ title: String, label: String? = nil, action: @escaping @MainActor () -> Void) -> UIButton {
+    private enum KeyStyle: Sendable { case letter, function, suggestion, utility }
+
+    private func key(_ title: String, label: String? = nil, image: String? = nil,
+                     style: KeyStyle = .letter, action: @escaping @MainActor () -> Void) -> UIButton {
         let button = UIButton(type: .system)
-        button.setTitle(title, for: .normal)
-        button.setTitleColor(.label, for: .normal)
-        button.titleLabel?.font = .systemFont(ofSize: 18)
+        let normal = UIColor { traits in
+            if style == .suggestion || style == .utility { return .clear }
+            return UIColor(white: traits.userInterfaceStyle == .dark ? 0.25 : (style == .function ? 0.72 : 1), alpha: 1)
+        }
+        var configuration = UIButton.Configuration.plain()
+        configuration.title = image == nil ? title : nil
+        configuration.image = image.flatMap { UIImage(systemName: $0) }
+        configuration.baseForegroundColor = .label
+        configuration.contentInsets = .zero
+        configuration.background.backgroundColor = normal
+        configuration.background.cornerRadius = 7
+        // Draw inset keycaps while the entire cell accepts touches.
+        configuration.background.backgroundInsets = NSDirectionalEdgeInsets(top: 4, leading: 2.5, bottom: 4, trailing: 2.5)
+        configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+            var result = attributes
+            result.font = .systemFont(ofSize: style == .letter ? 23 : (style == .suggestion ? 17 : 16))
+            return result
+        }
+        configuration.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 20)
+        button.configuration = configuration
+        button.configurationUpdateHandler = { button in
+            guard var value = button.configuration else { return }
+            value.background.backgroundColor = button.isHighlighted ? .systemGray3 : normal
+            button.configuration = value
+        }
         button.titleLabel?.adjustsFontSizeToFitWidth = true
-        button.backgroundColor = .systemBackground
-        button.layer.cornerRadius = 5
         button.accessibilityLabel = label ?? title
         button.accessibilityIdentifier = "better.key." + (label ?? title)
         button.addAction(UIAction { _ in action() }, for: .touchUpInside)
         return button
     }
 
-    private func row(_ buttons: [UIButton]) {
-        let stack = UIStackView(arrangedSubviews: buttons)
-        stack.distribution = .fillEqually
-        stack.spacing = 4
-        rows.addArrangedSubview(stack)
+    private func weightedRow(_ cells: [(UIView, CGFloat)]) -> UIStackView {
+        let stack = UIStackView(arrangedSubviews: cells.map { $0.0 })
+        stack.axis = .horizontal
+        stack.distribution = .fill
+        stack.spacing = 0
+        guard let first = cells.first else { return stack }
+        for (view, weight) in cells.dropFirst() {
+            view.widthAnchor.constraint(equalTo: first.0.widthAnchor, multiplier: weight / first.1).isActive = true
+        }
+        return stack
+    }
+
+    private func changePage(_ value: Page) {
+        page = value
+        shifted = false
+        livePreview.reset()
+        receipt = nil
+        buildRows()
+        refreshSuggestions()
     }
 
     private func buildRows() {
         clear(rows)
-        rows.addArrangedSubview(suggestions)
-        let layout = symbols ? ["1234567890", "@#$%&-+()", ".,?!'\"/:;"] : ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
+        clear(utility)
+        let layout: [String]
+        switch page {
+        case .letters: layout = ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
+        case .numbers: layout = ["1234567890", "-/:;()$&@\"", ".,?!'"]
+        case .symbols: layout = ["[]{}#%^*+=", "_\\|~<>€£¥•", ".,?!'"]
+        }
         for (index, letters) in layout.enumerated() {
-            var buttons = letters.map { character -> UIButton in
-                let value = shifted && !symbols ? String(character).uppercased() : String(character)
-                return key(value) { [weak self] in
+            var cells: [(UIView, CGFloat)] = letters.map { character in
+                let value = shifted && page == .letters ? String(character).uppercased() : String(character)
+                let button = key(value) { [weak self] in
                     if TrackedWord.isCommitSeparator(value) { self?.commitBoundary(value) }
                     else { self?.insert(value) }
                 }
+                return (button, index == 2 && page != .letters ? 1.5 : 1)
+            }
+            if index == 1 && page == .letters {
+                cells.insert((UIView(), 0.5), at: 0)
+                cells.append((UIView(), 0.5))
             }
             if index == 2 {
-                if !symbols {
-                    buttons.insert(key("⇧", label: "Shift") { [weak self] in
+                let first: UIButton
+                if page == .letters {
+                    first = key("", label: "Shift", image: shifted ? "shift.fill" : "shift", style: .function) { [weak self] in
                         guard let self else { return }
                         shifted.toggle()
                         buildRows()
                         refreshSuggestions()
-                    }, at: 0)
+                    }
+                } else {
+                    first = key(page == .numbers ? "#+=" : "123", label: "Switch symbol page", style: .function) { [weak self] in
+                        guard let self else { return }
+                        changePage(page == .numbers ? .symbols : .numbers)
+                    }
                 }
-                buttons.append(key("⌫", label: "Delete") { [weak self] in self?.delete() })
+                cells.insert((first, page == .letters ? 1.5 : 1.25), at: 0)
+                cells.append((key("", label: "Delete", image: "delete.left", style: .function) { [weak self] in self?.delete() },
+                              page == .letters ? 1.5 : 1.25))
             }
-            row(buttons)
+            rows.addArrangedSubview(weightedRow(cells))
         }
-        var bottom = [key(symbols ? "ABC" : "123", label: "Switch letters and symbols") { [weak self] in
+        let mode = key(page == .letters ? "123" : "ABC", label: "Switch letters and symbols", style: .function) { [weak self] in
             guard let self else { return }
-            symbols.toggle()
-            shifted = false
-            livePreview.reset()
-            receipt = nil
-            buildRows()
-            refreshSuggestions()
-        }]
-        if needsInputModeSwitchKey {
-            let globe = UIButton(type: .system)
-            globe.setTitle("◎", for: .normal)
-            globe.accessibilityLabel = "Next keyboard"
-            globe.addTarget(self, action: #selector(handleInputModeList(from:with:)), for: .allTouchEvents)
-            bottom.append(globe)
-        } else {
-            bottom.append(key("☺", label: "Next keyboard") { [weak self] in
-                self?.advanceToNextInputMode()
-            })
+            changePage(page == .letters ? .numbers : .letters)
         }
-        bottom.append(key("space", label: "Space") { [weak self] in self?.commitBoundary(" ") })
-        bottom.append(key("return", label: "Return") { [weak self] in self?.insert("\n") })
-        row(bottom)
+        let space = key("", label: "Space") { [weak self] in self?.commitBoundary(" ") }
+        let enter = key("", label: "Return", image: "return", style: .function) { [weak self] in self?.insert("\n") }
+        rows.addArrangedSubview(weightedRow([(mode, 2.4), (space, 5.2), (enter, 2.4)]))
+        // The switcher is below the typing rows. The system owns dictation.
+        let globe = key("", label: "Next keyboard", image: needsInputModeSwitchKey ? "globe" : "face.smiling", style: .utility) { [weak self] in
+            guard let self, !needsInputModeSwitchKey else { return }
+            advanceToNextInputMode()
+        }
+        if needsInputModeSwitchKey {
+            globe.addTarget(self, action: #selector(handleInputModeList(from:with:)), for: .allTouchEvents)
+        }
+        switchKey = globe
+        utility.addArrangedSubview(globe)
+        utility.addArrangedSubview(UIView())
+        globe.widthAnchor.constraint(equalToConstant: 54).isActive = true
     }
 
     private func insert(_ value: String) {
@@ -271,45 +332,21 @@ final class KeyboardViewController: UIInputViewController {
         if !allowed || current.hasSelection { livePreview.reset() }
         if !allowed || receipt?.undo(at: current) == nil { receipt = nil }
         sessionVocabulary.synchronize(documentID: current.id, allowsCorrection: allowed)
-        supplementaryVocabulary.synchronize(documentID: current.id, allowsCorrection: allowed)
     }
 
     private func correctionDecision(for token: String, at current: DocumentSnapshot) -> CorrectionDecision {
         synchronizeVocabulary(at: current)
         guard allowsCorrection else { return .preserve }
-        guard !sessionVocabulary.protects(token), !supplementaryVocabulary.protects(token) else {
+        guard !sessionVocabulary.protects(token) else {
             return .preserve
         }
         let baseline = engine.decision(for: token)
         if case .replace = baseline { return baseline }
         guard !engine.recognizes(token), !engine.protects(token),
-              let target = expandedPreview?.experimentalReplacement(for: token, enabled: experimentalAutomatic)
+              let target = expandedPreview?.experimentalReplacement(for: token,
+                  previous: PrefixWord(at: current)?.previousToken, enabled: experimentalAutomatic)
         else { return baseline }
         return .replace(target)
-    }
-
-    private func toggleSupplementaryVocabulary() {
-        guard let current = snapshot() else { refreshSuggestions(); return }
-        synchronizeVocabulary(at: current)
-        guard allowsCorrection else { refreshSuggestions(); return }
-        if supplementaryVocabulary.state != .disabled {
-            supplementaryVocabulary.reset()
-            refreshSuggestions()
-            return
-        }
-        guard let request = supplementaryVocabulary.begin(documentID: current.id, allowsCorrection: true)
-        else { return }
-        refreshSuggestions()
-        Task { @MainActor [weak self] in
-            guard let self, self.supplementaryVocabulary.state == .loading else { return }
-            let lexicon = await self.requestSupplementaryLexicon()
-            guard let current = self.snapshot() else { self.refreshSuggestions(); return }
-            self.synchronizeVocabulary(at: current)
-            if self.supplementaryVocabulary.complete(request: request, documentID: current.id,
-                allowsCorrection: self.allowsCorrection, inputs: lexicon.entries.lazy.map { $0.userInput }) {
-                self.refreshSuggestions()
-            }
-        }
     }
 
     private func commitBoundary(_ separator: String) {
@@ -338,14 +375,10 @@ final class KeyboardViewController: UIInputViewController {
     private func previewCandidates(for token: String, at current: DocumentSnapshot) -> [String] {
         guard allowsCorrection, !current.hasSelection,
               TypingAssistance.eligible(token),
-              !engine.protects(token), !sessionVocabulary.protects(token),
-              !supplementaryVocabulary.protects(token) else { return [] }
+              !engine.protects(token), !sessionVocabulary.protects(token) else { return [] }
         let baseline = correctionDecision(for: token, at: current)
         let known = engine.recognizes(token) || expandedPreview?.protects(token) == true
-        let previous = current.before.flatMap { text -> String? in
-            guard text.hasSuffix(token) else { return nil }
-            return NextWordInsertion.previousToken(before: String(text.dropLast(token.count)))
-        }
+        let previous = PrefixWord(at: current)?.previousToken
         let combined = LiveSuggestionPolicy.draftDecision(baseline: baseline,
             expanded: expandedPreview?.suggestions(for: token, previous: previous) ?? [],
             token: token, protected: known)
@@ -405,8 +438,11 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func nextWords(at current: DocumentSnapshot) -> [String] {
-        guard allowsCorrection, PrefixEdit.allowsBoundary(current), let before = current.before,
-              let previous = NextWordInsertion.previousToken(before: before)
+        guard allowsCorrection, PrefixEdit.allowsBoundary(current) else { return [] }
+        if !current.hasText && (current.before ?? "").isEmpty && (current.after ?? "").isEmpty {
+            return ["I", "the", "you"]
+        }
+        guard let before = current.before, let previous = NextWordInsertion.previousToken(before: before)
         else { return [] }
         let expanded = expandedPreview?.nextWords(after: previous) ?? []
         return expanded.isEmpty ? BasicNextWords.after(previous) : expanded
@@ -415,6 +451,11 @@ final class KeyboardViewController: UIInputViewController {
     private func selectNextWord(_ candidate: String, at initial: DocumentSnapshot) {
         guard let current = snapshot() else { refreshSuggestions(); return }
         synchronizeVocabulary(at: current)
+        if !initial.hasText, current == initial, receipt == nil, !editInterrupted,
+           nextWords(at: current).contains(candidate) {
+            insert(candidate + " ")
+            return
+        }
         guard let before = initial.before, PrefixEdit.matches(current, reference: initial, prefix: before),
               receipt == nil, !editInterrupted, allowsCorrection,
               let edit = PrefixEdit.nextWord(candidate, offered: nextWords(at: current), at: current)
@@ -438,7 +479,7 @@ final class KeyboardViewController: UIInputViewController {
     private func showReadOnlyPreview(at current: DocumentSnapshot) -> Bool {
         guard let token = livePreview.token(at: current), TypingAssistance.eligible(token) else { return false }
         let values = previewCandidates(for: token, at: current)
-        showStatus(values.isEmpty ? "Typing: " + token : "Preview: " + values.joined(separator: " · "))
+        showStatus(values.isEmpty ? token : values.joined(separator: "   ·   "))
         return true
     }
 
@@ -451,9 +492,14 @@ final class KeyboardViewController: UIInputViewController {
         let context = current == nil ? "Waiting for document" : (current?.before == nil ? "Prefix unavailable" : "Prefix visible")
         let mode = experimentalAutomatic ? " · Trial auto" : ""
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
-        status.text = "Better " + version + " (" + build + ")" + mode + " · " + permission + " · " + dictionaryState + " · " + context
-        // Expose the runtime permission without adding another crowded visual label.
-        status.accessibilityValue = hasFullAccess ? "Full Access" : "No Full Access"
+        // Diagnostics remain accessible without consuming a typing row.
+        switchKey?.accessibilityValue = (hasFullAccess ? "Full Access" : "No Full Access") +
+            " · Better " + version + " (" + build + ")" + mode + " · " + permission + " · " + dictionaryState + " · " + context
+        defer {
+            if receipt == nil && !editInterrupted {
+                while suggestions.arrangedSubviews.count < 3 { suggestions.addArrangedSubview(UIView()) }
+            }
+        }
         if editInterrupted {
             let warning = UILabel()
             warning.text = "Correction interrupted — check text"
@@ -463,60 +509,34 @@ final class KeyboardViewController: UIInputViewController {
             suggestions.addArrangedSubview(warning)
             return
         }
-        guard let current else { showStatus("Waiting for document"); return }
+        guard let current else { return }
         if allowsCorrection, let receipt, receipt.undo(at: current) != nil {
-            suggestions.addArrangedSubview(key("Undo correction") { [weak self] in self?.undo() })
+            suggestions.addArrangedSubview(key("Undo", label: "Undo correction", style: .suggestion) { [weak self] in self?.undo() })
             return
         }
-        guard allowsCorrection else {
-            let proxy = textDocumentProxy
-            if proxy.isSecureTextEntry == true {
-                suggestions.addArrangedSubview(UILabel())
-            } else if proxy.autocorrectionType == .no {
-                showStatus("Host disabled autocorrection")
-            } else {
-                showStatus("Correction unavailable for this field type")
-            }
-            return
-        }
-        if current.hasSelection {
-            showStatus("Text selected; correction paused")
-            return
-        }
+        guard allowsCorrection, !current.hasSelection else { return }
         guard let word = PrefixWord(at: current) else {
             if current.before == nil, current.hasText {
-                if !showReadOnlyPreview(at: current) { showStatus("Text before cursor unavailable") }
+                _ = showReadOnlyPreview(at: current)
                 return
             }
-            let title: String
-            switch supplementaryVocabulary.state {
-            case .disabled: title = "Use iOS vocabulary"
-            case .loading: title = "Cancel iOS vocabulary"
-            case .enabled: title = "Clear iOS vocabulary"
-            }
-            let predictions = nextWords(at: current)
-            if predictions.isEmpty {
-                let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-                showStatus("Better Autocorrect " + version)
-            }
-            for candidate in predictions.prefix(2) {
-                suggestions.addArrangedSubview(key(candidate, label: "Prediction " + candidate) { [weak self] in
+            for candidate in nextWords(at: current).prefix(3) {
+                suggestions.addArrangedSubview(key(candidate, label: "Prediction " + candidate, style: .suggestion) { [weak self] in
                     self?.selectNextWord(candidate, at: current)
                 })
             }
-            suggestions.addArrangedSubview(key(title) { [weak self] in self?.toggleSupplementaryVocabulary() })
             return
         }
         if !word.canReplace {
             let values = previewCandidates(for: word.token, at: current)
-            showStatus(values.isEmpty ? word.token : "Preview: " + values.joined(separator: " · "))
+            showStatus(values.isEmpty ? word.token : values.joined(separator: "   ·   "))
             return
         }
         let candidates = previewCandidates(for: word.token, at: current)
         let keepLabel = "Keep " + word.token + (candidates.isEmpty ? "" : " for this keyboard session")
-        suggestions.addArrangedSubview(key(word.token, label: keepLabel) { [weak self] in self?.keepOriginal(word) })
+        suggestions.addArrangedSubview(key(word.token, label: keepLabel, style: .suggestion) { [weak self] in self?.keepOriginal(word) })
         for candidate in candidates.prefix(2) {
-            suggestions.addArrangedSubview(key(candidate, label: "Suggestion " + candidate) { [weak self] in
+            suggestions.addArrangedSubview(key(candidate, label: "Suggestion " + candidate, style: .suggestion) { [weak self] in
                 _ = self?.apply(candidate, for: word, explicit: true)
             })
         }
